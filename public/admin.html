@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workshop records | MINDLOCK</title>
+<link rel="stylesheet" href="/style.css"><link rel="icon" href="/mark.svg"></head>
+<body><main class="admin">
+<div class="between"><a href="/">Return to Mindlock</a><img src="/mark.svg" alt="" height="42"></div>
+<div class="adminBody">
+<div class="kicker">St. Jude’s &nbsp; / &nbsp; Organizer access</div>
+<h1>Workshop records</h1>
+<form id="login">
+<label for="code">Organizer key</label><input type="password" id="code" autocomplete="off" required maxlength="200">
+<button class="primary">Open records</button>
+</form>
+<p role="status" id="msg"></p>
+<section id="records" hidden><div class="actions">
+<button class="quiet" id="refresh">Refresh scores</button><button class="primary" id="csv">Export CSV</button><button class="quiet" id="lock">Lock</button>
+</div><div id="results"></div></section></div>
+</main><script type="module" src="/admin.js"></script></body></html>
