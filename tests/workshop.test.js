@@ -78,9 +78,9 @@ test('private blob writer retries a simultaneous create and stale read without d
  await store.add(batch[1]);assert.equal((await store.list()).length,4)
 })
 test('packaged art, fonts and licenses are present',async()=>{
- for(const name of ['archive','bench','cover','dawn','entry','folders','inside','julian','lab','maya','recorder','safeopen','tape','vance']){
+ for(const name of ['archive','afterhours','archiveprints','board','boardprints','cover','desk','hiding','labnotes','dawn','entry','folders','inside','julian','lab','maya','recorder','safeopen','tape','vance']){
   const file=await readFile('public/art/'+name+'.webp')
   assert.equal(file.toString('ascii',8,12),'WEBP');assert.ok(file.length>50000)
  }
- for(const name of ['dm-sans','dm-mono','barlow-condensed'])assert.match(await readFile('public/type/'+name+'-LICENSE.txt','utf8'),/OPEN FONT LICENSE/i)
+ for(const name of ['dm-sans','dm-mono','montserrat','lora'])assert.match(await readFile('public/type/'+name+'-LICENSE.txt','utf8'),/OPEN FONT LICENSE/i)
 })

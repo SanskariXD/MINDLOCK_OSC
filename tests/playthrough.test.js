@@ -1,74 +1,262 @@
-// Exercise the same action dispatcher as the buttons, without a browser dependency.
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {questions,people,ids} from '../public/case.js'
-const memory=new Map(),handlers={}
-const root={innerHTML:'',focus(){}}
-const dialog={addEventListener(){},close(){},showModal(){},querySelector(){return null}}
-const dummy={scrollIntoView(){},addEventListener(){},querySelectorAll(){return []}}
-globalThis.document={
- body:{classList:{toggle(){}}},
- querySelector(name){return name==='#game'?root:name==='#overlay'?dialog:['.pinboard','.strips','.inset'].includes(name)?dummy:null},
- addEventListener(name,fn){handlers[name]=fn}
-}
-globalThis.localStorage={setItem(k,v){memory.set(k,v)},getItem(k){return memory.get(k)??null}}
-globalThis.window={addEventListener(){}}
-globalThis.Image=class {}
-await import('../public/main.js')
-const state=()=>JSON.parse(memory.get('mindlock:402:v1')??null)
-function play(...actions){
- for(const item of actions){
-  assert.ok(root.innerHTML.includes('data-do="'+item+'"')||dialog.innerHTML?.includes('data-do="'+item+'"'),'Expected '+item+' on '+state()?.page)
-  handlers.click({target:{closest(){return {dataset:{do:item}}}}})
- }
-}
-function route(right=true,follow='words'){
- play('new','watch','advance','advance','advance','recall')
- const answer=id=>{
-  const q=questions[id]
-  play('pick:'+id+':'+(right?q.correct:(q.correct+1)%q.options.length))
-  assert.equal(state().feedback,id)
-  assert.ok(root.innerHTML.includes(q.concept))
-  if(id.startsWith('ask')){
-   assert.ok(!root.innerHTML.includes('data-do="after"'))
-   play('follow:'+follow)
-   assert.equal(state().follow[id],follow)
+import {ids, notes, questions, score, validate} from '../public/case.js'
+import {fresh, storageKey, recordNote, commitChoice, advance} from '../public/progress.js'
+import {clips, enable, playSample} from '../public/sound.js'
+import {coach} from '../public/guide.js'
+import {mount as lab} from '../public/lab.js'
+
+const reload = state => JSON.parse(JSON.stringify(state))
+const correct = id => questions[id].correct
+const wrong = id => questions[id].options.findIndex((_, i) => i !== correct(id) && i !== questions[id].half)
+
+// Visit the lab and the witnesses out of directory order. Each action specifies
+// its own next scene, and the player can reload during any concept explanation.
+const route = [
+  ['watch', 'count shift bench'],
+  ['lab', 'drawer terminal safe print'],
+  ['archive', 'cue key tag'],
+  ['voices', 'vance julian maya'],
+  ['talk', 'askJ askM askV'],
+  ['links', 'link0 link1 link2'],
+  ['order', 'order'], ['counter', 'counter'], ['recover', 'recover'],
+  ['verdict', 'verdict'], ['red', 'red'], ['ethics', 'ethics']
+].flatMap(([page, keys]) => keys.split(' ').map(id => ({page,id})))
+
+function investigate(choose) {
+  let s = fresh()
+  s.page = 'watch'
+  for (const [i, {page,id}] of route.entries()) {
+    if (id === 'verdict') {
+      recordNote(s,'drive')
+      s.page = 'verdict'
+    }
+    assert.equal(s.page, page)
+    const next = id === 'recover' ? 'recover' : route[i+1]?.page ?? 'end'
+    const pick = choose(id)
+    const label = id === 'order' ? 'First submitted timeline' : ''
+    assert.equal(commitChoice(s,id,pick,label,next), true, id)
+    s = reload(s)
+    assert.equal(s.page, page)
+    assert.deepEqual(s.lesson, {id,next})
+    assert.equal(s.choices[id], label || questions[id].options[pick])
+    assert.equal(s.finished, undefined, 'Read the final explanation before finishing')
+    assert.equal(commitChoice(s,id,correct(id),'Edited','intro'), false)
+    assert.equal(advance(s), true)
+    assert.equal(s.lesson, undefined)
+    const saved = reload(s)
+    assert.equal(commitChoice(s,id,correct(id),'Edited','intro'), false)
+    assert.equal(advance(s), false)
+    assert.deepEqual(s, saved)
+    assert.equal(s.answers[id], pick)
   }
-  play('after')
- }
- answer('count');answer('shift');play('confidence:High');answer('bench')
- play('lab','look:drawer','uncover','align');answer('drawer')
- play('look:terminal','sheet');answer('terminal')
- play('look:print','sheet');answer('print')
- play('look:safe','visual');answer('safe')
- play('archive','look:cue','word:Ice');answer('cue')
- play('look:key','pull:0','pull:2');answer('key')
- play('look:tag','sheet');answer('tag')
- play('voices')
- for(const p of Object.keys(people)){play('person:'+p,'listen');answer(p)}
- play('talk')
- for(const p of Object.keys(people)){play('person:'+p);answer(people[p].q)}
- play('links')
- for(let i=0;i<3;i++)play('card:'+2*i,'card:'+(right?2*i+1:(2*i+3)%6),'link','after')
- play('order')
- if(right)play('slot:0','slot:3','slot:2','slot:5','slot:3','slot:4')
- play('checkOrder','after');answer('counter');answer('recover')
- if(!right)play('retryUnit')
- play('take:1','verdict')
- answer('verdict');answer('red');answer('ethics')
- play('epilogue','epilogue','epilogue')
- assert.equal(state().page,'report')
- assert.equal(Object.keys(state().answers).length,ids.length)
- assert.equal(state().evidence.at(-1),'drive')
- assert.ok(root.innerHTML.includes('Investigation report'))
- play('home','continue')
- assert.equal(state().page,'report')
+  assert.equal(s.page, 'end')
+  assert.ok(s.finished >= s.started)
+  assert.equal(validate(s.answers), true)
+  assert.deepEqual(s.evidence, [...route.map(r=>r.id).filter(id=>notes[id]), 'drive'])
+  return s
 }
-test('perfect route, optional clues and questions in the witness’s own words',()=>{
- route(true)
- assert.ok(root.innerHTML.includes('1000<small> / 1000'))
+
+test('new investigations isolate notes, scene state and tutorial history from prior saves', () => {
+  assert.equal(storageKey, 'mindlock:402:v2')
+  const s = fresh()
+  assert.equal(s.page,'intro')
+  const baseline = reload(s)
+  s.extras.watch = {watched:true}
+  s.guided.frame = true
+  s.notes = 'My observations'
+  recordNote(s,'count')
+  recordNote(s,'count')
+  recordNote(s,'not-an-exhibit')
+  commitChoice(s,'count',0,'','watch')
+  assert.deepEqual(s.evidence,['count'])
+  assert.deepEqual({...fresh(),started:baseline.started}, baseline)
 })
-test('every incorrect first decision still ends with the backup and a personal report',()=>{
- play('home','restart');route(false,'record')
- assert.ok(root.innerHTML.includes('Revisit your phrasing'))
+
+test('all 25 lessons resume from saves, including a zero score and partial interview credit', () => {
+  assert.deepEqual(route.map(r=>r.id).sort(), [...ids].sort())
+  assert.equal(score(investigate(correct).answers), 1000)
+  assert.equal(score(investigate(wrong).answers), 0)
+  assert.equal(score(investigate(id => questions[id].half >= 0 ? questions[id].half : correct(id)).answers), 940)
+})
+
+test('a miss on any one decision costs 40 even after a successful retry', () => {
+  for (const missed of ids) {
+    const s = investigate(id => id === missed ? wrong(id) : correct(id))
+    assert.equal(score(s.answers), 960, missed)
+  }
+})
+
+test('a pending lesson blocks other decisions without dropping personal notes or scene state', () => {
+  let s = fresh()
+  s.page = 'links'
+  s.extras.board = {first:{link0:{index:1,label:'An unverified link'}}}
+  s.notes = 'Remember to check the network cable.'
+  s.confidence = 'High'
+  s.word = 'Ice'
+  s.guided.boardTest = true
+  commitChoice(s,'link0',1,'An unverified link','links')
+  const saved = reload(s)
+  s = reload(saved)
+  assert.equal(commitChoice(s,'link1',0,'Another link','order'), false)
+  assert.deepEqual(s, saved)
+  assert.equal(advance(s), true)
+  assert.equal(commitChoice(s,'link1',0,'Another link','links'), true)
+  assert.equal(score(s.answers),40)
+})
+
+test('omitting any decision prevents completion, even after the remaining lessons', () => {
+  for (const missing of ids) {
+    const s = fresh()
+    for (const id of ids.filter(id=>id!==missing)) {
+      commitChoice(s,id,correct(id),'','watch')
+      advance(s)
+    }
+    assert.equal(validate(s.answers),false,missing)
+    assert.equal(s.finished,undefined,missing)
+    assert.equal(advance(s),false)
+  }
+})
+
+test('unknown decisions and invalid option types or ranges leave the save untouched', () => {
+  const s = fresh(), original = reload(s)
+  for (const id of ['missing','__proto__','constructor','drive',undefined]) {
+    assert.throws(()=>commitChoice(s,id,0,'','watch'), /Invalid choice/)
+  }
+  for (const id of ids) {
+    for (const pick of [-1,questions[id].options.length,0.5,'0',false,null,undefined,NaN]) {
+      assert.throws(()=>commitChoice(s,id,pick,'','watch'), /Invalid choice/)
+    }
+  }
+  assert.deepEqual(s, original)
+})
+
+// Record the scheduled triangle oscillators, excluding the room tone queued
+// during enable(). This checks the actual hallway mapping used by playSample.
+test('the hallway reproduces only the safe latch rhythm and pitches', t => {
+  const attacks = []
+  const param = () => ({
+    setValueAtTime(v){this.value=v}, cancelScheduledValues(){}, setTargetAtTime(){},
+    linearRampToValueAtTime(){}, exponentialRampToValueAtTime(){}
+  })
+  const node = () => ({
+    gain:param(), frequency:param(), Q:param(), delayTime:param(), connect(){}, stop(){},
+    start(time){if(this.type==='triangle') attacks.push([time,this.frequency.value])}
+  })
+  const old = globalThis.AudioContext
+  globalThis.AudioContext = class {
+    currentTime=0
+    sampleRate=8000
+    state='running'
+    createGain=node
+    createDelay=node
+    createOscillator=node
+    createBufferSource=node
+    createBiquadFilter=node
+    createBuffer(){return {getChannelData:()=>new Float32Array(0)}}
+    async suspend(){}
+  }
+  t.after(()=>{
+    enable(false)
+    if (old === undefined) delete globalThis.AudioContext
+    else globalThis.AudioContext = old
+  })
+  assert.equal(enable(true),true)
+  const listen = id => {
+    attacks.length = 0
+    assert.equal(playSample(id), true)
+    return attacks.map(([at,hz])=>[Number((at-attacks[0][0]).toFixed(3)),hz])
+  }
+  const hallway = listen('X')
+  assert.deepEqual(hallway, [[0,870],[.17,870],[.91,125]])
+  assert.deepEqual(clips.map((_,i)=>listen(String(i))), clips)
+  assert.deepEqual(clips.filter(c=>JSON.stringify(c)===JSON.stringify(hallway)), [clips[correct('safe')]])
+  assert.equal(playSample('unknown'), false)
+})
+
+test('muted investigators can compare accessible pitch traces and use the same answer path', () => {
+  const element = () => ({
+    setAttribute(key,value){this[key]=value}, classList:{toggle(){}}
+  })
+  const buttons = ['X','0','1','2'].map(clip=>({...element(),dataset:{clip}}))
+  const tracks = [0,1].map(()=>{
+    const items = {b:{},span:{},'.ml-wave div':element()}
+    return {querySelector:sel=>items[sel]}
+  })
+  const submit = {}, cue = element()
+  const root = {
+    querySelector:sel=>({'.ml-submit':submit,'.ml-cue':cue}[sel] ?? {}),
+    querySelectorAll:sel=>({'.ml-channel':tracks,'.ml-clip':buttons}[sel])
+  }
+  const s = fresh()
+  s.page='lab'
+  s.extras.lab={open:'safe'}
+  lab({
+    root,s,prefs:{sound:false},answered:()=>false,save(){},guide(){},hint(){},
+    sample:()=>assert.fail('Muted audio was requested'),
+    answer:(...args)=>commitChoice(s,...args)
+  })
+  assert.equal(cue['aria-pressed'],'true')
+  for (const i of [0,1,1,3]) {
+    buttons[i].onclick()
+    assert.equal(submit.disabled,true)
+  }
+  const [hall, reference] = tracks.map(ch=>ch.querySelector('.ml-wave div'))
+  assert.notEqual(hall['aria-label'], reference['aria-label'])
+  buttons[2].onclick()
+  assert.equal(submit.disabled,false)
+  assert.equal(hall.role,'img')
+  assert.equal(hall['aria-label'], reference['aria-label'])
+  assert.equal(hall.innerHTML.split('</svg>')[0], reference.innerHTML.split('</svg>')[0])
+  assert.equal(buttons[2]['aria-pressed'],'true')
+  submit.onclick()
+  assert.equal(s.answers.safe,correct('safe'))
+  assert.deepEqual(s.lesson,{id:'safe',next:'lab'})
+})
+
+test('the pointer describes its target, preserves normal actions and cleans up on scene exit', t => {
+  const controller = new AbortController()
+  const viewport = {innerWidth:390,innerHeight:844,requestAnimationFrame:()=>1,cancelAnimationFrame(){}}
+  for (const [k,v] of Object.entries(viewport)) {
+    const old = globalThis[k]
+    t.after(()=>{if(old===undefined)delete globalThis[k];else globalThis[k]=old})
+    globalThis[k]=v
+  }
+  const target = {
+    isConnected:true, 'aria-describedby':'existing-help',
+    getBoundingClientRect:()=>({left:130,right:260,top:610,bottom:680}),
+    getAttribute(k){return this[k]}, setAttribute(k,v){this[k]=v}, removeAttribute(k){delete this[k]}
+  }
+  const root = Object.assign(new EventTarget(),{
+    // Node's removeEventListener requires an options object for capture.
+    removeEventListener(type, listener, opts) {
+      const options = opts === true ? {capture:true} : opts
+      EventTarget.prototype.removeEventListener.call(this,type,listener,options)
+    },
+    getBoundingClientRect:()=>({top:60}), querySelector:()=>target
+  })
+  const sheet = {style:{},offsetWidth:294,offsetHeight:108}
+  const host = {querySelector:sel=>sel==='.guideSheet'?sheet:{style:{}}}
+  const s = fresh()
+  let saved = 0
+  const pointer = coach(root,host,s,{guides:true},()=>saved++,controller.signal)
+  pointer.guide('wind','.film','Wind the reel','Press Enter to compare.')
+  assert.equal(pointer.replay(),true)
+  assert.equal(pointer.visible(),true)
+  assert.match(host.innerHTML,/role="status"/)
+  assert.match(host.innerHTML,/Press Enter to compare/)
+  assert.equal(target['aria-describedby'],'existing-help coachLine')
+  assert.ok(parseFloat(sheet.style.top) + sheet.offsetHeight < target.getBoundingClientRect().top)
+  assert.equal(root.dispatchEvent(new Event('click',{cancelable:true})),true)
+  assert.equal(pointer.visible(),false)
+  assert.equal(s.guided.wind,true)
+  assert.equal(saved,1)
+  assert.equal(target['aria-describedby'],'existing-help')
+  assert.equal(pointer.replay(),true)
+  controller.abort()
+  assert.equal(target['aria-describedby'],'existing-help')
+  assert.equal(pointer.replay(),false)
+  assert.equal(pointer.visible(),false)
+  root.dispatchEvent(new Event('input'))
+  assert.equal(saved,1)
 })

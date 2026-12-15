@@ -1,0 +1,68 @@
+<!doctype html><title>Workshop QA</title>
+<style>body{background:#333;color:#fff;font:15px monospace;margin:0}iframe{width:100%;height:82vh;border:0}#log{white-space:pre-wrap}</style>
+<div id="log">Testing locally</div>
+<script type="module">
+import {first} from './qa-first.js'
+import {mid} from './qa-mid.js'
+import {links} from './qa-links.js'
+import {storageKey as key,fresh} from '/progress.js'
+import {groups,chapterOf,notes,questions} from '/case.js'
+// Dedicated test origin only. Production never serves the harness.
+const ui=document.getElementById('log')
+const log=(text)=>ui.textContent+='\n'+text
+const frame=document.createElement('iframe'),p=location.search.slice(1)
+let start=p.split(',')[0]||'title'
+if (localStorage.getItem(key) && !sessionStorage.getItem('mindlock-browser-test')) {
+ throw new Error('A saved investigation is present. Open a dedicated test origin.')
+}
+sessionStorage.setItem('mindlock-browser-test','1')
+localStorage.removeItem(key)
+localStorage.setItem(key+':prefs',JSON.stringify({sound:false,still:false}))
+if(!['title','links','archive','verdict'].includes(start))throw new Error('Invalid test start')
+if(start!=='title'){
+ const s=fresh();s.page=start
+ for(let id of groups.slice(0,chapterOf(start)).flat()){
+  s.answers[id]=questions[id].correct;s.choices[id]=questions[id].options[questions[id].correct]
+  if(notes[id])s.evidence.push(id)
+ }
+ if(start==='verdict')s.evidence.push('drive')
+ localStorage.setItem(key,JSON.stringify(s))
+}
+frame.style.width=p.includes('phone')?'390px':'100%'
+frame.onload=async()=>{
+ const d=frame.contentDocument,w=frame.contentWindow
+ w.addEventListener('error',e=>log('Error '+e.message+' line '+e.lineno))
+ const act=async sel=>{
+   const el=d.querySelector(sel); if(!el||el.disabled)throw new Error('Missing '+sel)
+   el.click();await new Promise(r=>setTimeout(r,50))
+ }
+ try{
+ if(start!=='title')await act('[data-act=resume]')
+ if(start==='title'){log('Opening');log(JSON.stringify(await first(d)));start='archive'}
+ if(start==='archive'){log('Darkroom');log(JSON.stringify(await mid(d)));start='links'}
+ if(start==='links'){log('Board');log(JSON.stringify(await links(d)));start='verdict'}
+ if(start==='verdict'){
+  log('Review')
+  if(p.includes('retry')){
+   for(const sel of ['[data-person="0"]','[data-ex="2"]','[data-ex="4"]','.fn-submit'])await act(sel)
+   if(!d.querySelector('#alert').innerText.includes('offline'))throw new Error('Missing contradiction')
+   for(const sel of ['[data-ex="2"]','[data-ex="4"]'])await act(sel)
+  }
+  for(let sel of ['[data-person="1"]','[data-ex="2"]','[data-ex="4"]','.fn-submit','[data-act=after]',...Array(5).fill('.fn-wind button:last-child'),'.fn-submit','[data-act=after]','[data-dest="0"]','.fn-envelope button'])await act(sel)
+  await new Promise(r=>setTimeout(r,600))
+  for(let sel of ['[data-act=after]',...Array(3).fill('.fn-voice button')])await act(sel)
+  const report=d.querySelector('.fn-total').textContent
+  if(report!==(p.includes('retry')?'960 / 1000':'1000 / 1000'))throw new Error(report)
+  await act('[data-act="journal"]')
+  if(d.querySelectorAll('.journal article').length!==25) throw new Error('Missing lessons')
+  if(p.includes('retry') && ![...d.querySelectorAll('.journal .label')].some(label=>label.textContent==='0 / 40'))throw new Error('Notebook scoring')
+  await act('[data-act="tab-evidence"]')
+  await act('[data-photo="drive"]')
+  if(!d.querySelector('.journal .inspect'))throw new Error('No picture')
+  await act('[data-act=close]')
+  log('PASS '+report)
+ }
+ }catch(e){log('FAILED '+e.stack)}
+}
+frame.src='/';document.body.append(frame)
+</script>

@@ -35,12 +35,7 @@ export function ic(name){return `<svg class="ic" width="22" height="22" aria-hid
 export function btn(action,label,style='plain',icon='',extra=''){
  return `<button class="${style}" data-do="${action}" ${extra}>${icon?ic(icon):''}${label}</button>`
 }
-export const tool=(action,label,icon)=>btn(action,'','tool',icon,`aria-label="${label}" title="${label}"`)
-export const start=(action,label,icon='')=>btn(action,label,'primary',icon)
-export const brand=`<div class="brand"><img alt="" width="42" height="42" src="./mark.svg"><div>St. Jude’s<small>Research Institute</small></div></div>`
 export const art=name=>'./art/'+name+'.webp'
-export const frame=(i,alt='')=>`<div role="img" aria-label="${alt||'Camera 4, frame '+(i+1)}" class="film f${i}"></div>`
-export function face(person,mood=0){return `<div class="portrait p${mood}" role="img" aria-label="${person==='vance'?'Eleanor Vance':person==='maya'?'Maya Lin':'Julian Mercer'}, ${['listening','guarded','speaking openly'][mood]}" style="background-image:url(${art(person)})"></div>`}
 export function saveText(file,str,type='text/plain'){
  let link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([str],{type}));link.download=file;link.click()

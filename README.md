@@ -6,9 +6,11 @@ An illustrated browser investigation for psychology workshops. Set at the fictio
 
 ## Play
 
-Open the published project URL. There is no sign-in. Sound starts on interaction and can be muted. Descriptions and visual sound cues are available in Settings. Use the notebook to check the original evidence, review explanations or write private notes. On a small screen, swipe the room, fit the scene to the screen or choose an object from the list.
+[Play on Vercel](https://mindlock-osc.vercel.app/). Select **Begin investigation** to start. Controls appear beside the objects you need. Use Guide or H to recall a pointer, then use Guide again for a hint. Tutorial pointers, captions, reduced motion and audio are available in Settings.
 
-Use Tab and Enter for object selection, A–D for decisions and Escape for the case menu or to dismiss a panel. Select two exhibits in sequence as an alternative to dragging. The same interaction swaps timeline entries.
+Use Tab and Enter for buttons, arrow keys for sliders, N for the field notebook and Escape for the menu. Touch players can swipe through the room or use its controls. The lens can be dragged, tapped on the document or advanced with Enter. Link evidence and arrange slips by dragging or selecting two endpoints. Expand a notebook photograph to inspect it. The Concepts tab records first decisions and explanations.
+
+The redesign uses a separate local save named `mindlock:402:v2`. It leaves prior saves alone. Posted workshop records use the existing API, scoring scale and storage.
 
 ## Run locally
 
@@ -22,6 +24,10 @@ npm run dev -- --port 5173
 
 Visit http://localhost:5173. The local scoreboard is ephemeral. The build copies the static game into `dist`. Static-only hosting supports the investigation and private report but requires the included API for shared scores.
 
+## Browser checks
+
+Run `npm run test:browser` and open [the local test runner](http://127.0.0.1:5181/test-run.html) in a fresh browser profile. Keep the tab visible through the timed evidence playback. The runner uses the frame’s local save and exercises the full case without posting a score. Append `?title,phone` to test a 390 px viewport or `?title,retry` to test a contradicted theory followed by correction. Expected results are 1,000 on the perfect path and 960 on the retry path. The runner and fixtures are excluded from production.
+
 ## Deploy
 
 The repository is configured for Vercel with a Node function at `/api/standings` and a static output directory. Connect a private Vercel Blob store that supplies `BLOB_READ_WRITE_TOKEN`. Set a SHA-256 hex digest of a high-entropy organizer secret in `MINDLOCK_ADMIN_HASH`. Redeploy after changing environment variables. Never put the original secret in Git or a public build variable. Visit `/admin` to view chapter totals or export CSV. Lock the view when leaving a shared machine.
@@ -31,10 +37,12 @@ The API recomputes points, checks answer ranges and deduplicates submissions by 
 ## Project map
 
 - `public/case.js` holds the seven chapters, decisions, witness dialogue, explanations, sources and scoring rules.
-- `public/main.js` controls saves, exploration, object handling, interviews, deduction, the report and score submission.
+- `public/main.js` handles transitions, concept feedback, menus, the notebook and score submission.
+- `public/progress.js` records first attempts. `public/guide.js` follows the active control as the view changes.
+- `public/cinema.js`, `watch.js`, `lab.js`, `archive.js`, `interview.js`, `board.js` and `finale.js` contain the playable scenes and use matching stylesheets.
 - `public/sound.js` synthesises the soundscape and evidence clips. No microphone, audio download or model service is needed.
 - `server/` provides score validation, private storage and organizer authorization.
 - `tests/` checks both ends of the scoring range, dialogue paths, retry behavior, privacy and storage contention.
 - [Workshop guide](docs/WORKSHOP.md) covers facilitation and learning objectives. [Art notes](docs/ART.md) record the illustration briefs and type licences.
 
-The case, characters and institute are fictional. The game is a teaching activity, not a psychological or clinical assessment.
+The case, characters and institute are fictional. Use the game for teaching and discussion. No score supports a clinical conclusion.

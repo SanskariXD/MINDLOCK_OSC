@@ -5,6 +5,6 @@
   "type":"module",
   "description":"MINDLOCK · The Vanished Monograph",
   "engines":{"node":">=22"},
-  "scripts":{"dev":"node scripts/dev.mjs","start":"node scripts/dev.mjs","build":"node scripts/build.mjs","test":"node --test tests/*.test.js"},
+  "scripts":{"test:browser":"node scripts/dev.mjs --browser-test --host 127.0.0.1 --port 5181","dev":"node scripts/dev.mjs","start":"node scripts/dev.mjs","build":"node scripts/build.mjs","test":"node --test tests/*.test.js"},
   "dependencies":{"@vercel/blob":"2.9.0"}
 }

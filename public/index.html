@@ -3,18 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#080f14">
-<meta name="description" content="Four years of research have vanished from a locked lab. Reconstruct the night in this interactive psychology mystery at St. Jude’s Research Institute.">
+<meta name="theme-color" content="#0e0b08">
+<meta name="description" content="The only backup is gone. Review the footage, examine the lab and question three witnesses before a research review at nine. An interactive psychology mystery.">
 <title>MINDLOCK — The Vanished Monograph</title>
 <link rel="icon" href="./mark.svg">
-<link rel="preload" href="./art/cover.webp" as="image">
-<link rel="preload" href="./type/BarlowCondensed_700Bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="./art/cover.webp" as="image" fetchpriority="high">
+<link rel="preload" href="./type/DMSans_700Bold.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./cinema.css">
+<link rel="stylesheet" href="./watch.css">
+<link rel="stylesheet" href="./lab.css">
+<link rel="stylesheet" href="./archive.css">
+<link rel="stylesheet" href="./interview.css">
+<link rel="stylesheet" href="./board.css">
+<link rel="stylesheet" href="./finale.css">
 </head>
 <body>
 <main id="game" tabindex="-1"></main>
+<aside id="coach" hidden></aside>
 <dialog id="overlay" aria-labelledby="dialogTitle"></dialog>
 <div id="alert" role="status"></div>
-<noscript>Enable JavaScript to open the case file.</noscript>
+<noscript>Enable JavaScript to investigate the case.</noscript>
 <script type="module" src="./main.js"></script>
 </body></html>
