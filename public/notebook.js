@@ -1,25 +1,23 @@
 import {notes,questions,points} from './case.js'
 import {ic,html,pad} from './ui.js'
 
-const contact={
- count:['tape',0],shift:['tape',1],bench:['tape',3],drive:['inside'],
- maya:['maya',0],vance:['vance',0],julian:['julian',0],
- askM:['maya',2],askV:['vance',2],askJ:['julian',2]
-}
-function plate(id,prints){
- const [image,index]=contact[id]||prints[id]||['board']
- const person=['maya','vance','julian'].includes(image)
- const photo=image==='tape'?'wide':person?'portrait':''
- const position=person?index*50+'% 29%':['0 0','100% 0','0 100%','100% 100%'][index]||'center'
- const size=person?'300% auto':index==null?'cover':'200% 200%'
- return `<span class="journalFrame ${photo}" style="background-image:url(./art/${image}.webp);background-size:${size};background-position:${position}"></span>`
+import {labArt} from './lab.js'
+const subjects={maya:'maya',julian:'julian',vance:'vance',askM:'maya',askV:'vance',askJ:'julian'}
+function plate(id){
+ if(subjects[id])return `<span class="journalFrame portrait cast-${subjects[id]}"></span>`
+ if(['print','terminal','drawer','safe'].includes(id))return `<span class="journalFrame">${labArt(id)}</span>`
+ const frame={count:'0 0',shift:'100% 0',bench:'100% 100%'}[id]
+ if(frame)return `<span class="journalFrame wide" style="background:url(./art/tape.webp) ${frame}/200% 200%"></span>`
+ if(id==='drive')return '<span class="journalFrame" style="background:#aaa49c url(./assets/mbd/drive.svg) center/90% auto no-repeat"></span>'
+ const crop={cue:'61% 45%',key:'28% 44%',tag:'99% 61%'}[id]
+ return `<span class="journalFrame" style="background:url(./assets/${crop?'source/darkroom.webp':'room/cork.webp'}) ${crop||'center'}/${crop?'300%':'cover'}"></span>`
 }
 
-export function entries(s,prints,tab){
+export function entries(s,tab){
  if(tab==='notes')return `<textarea id="notes" maxlength="4000" placeholder="What do you still need to check?" aria-label="Private notes">${html(s.notes)}</textarea><p>Only saved in this browser.</p>`
  if(tab==='evidence')return s.evidence.map((id,i)=>{
    const [title,observation]=notes[id]
-   return `<article class="journalClue"><button aria-label="Enlarge ${title}" aria-expanded="false" data-photo="${id}">${plate(id,prints)}${ic('lens')}</button>
+   return `<article class="journalClue"><button aria-label="Enlarge ${title}" aria-expanded="false" data-photo="${id}">${plate(id)}${ic('lens')}</button>
    <div><span class="label">Exhibit ${pad(i+1)}</span><h3>${title}</h3><p>${observation}</p></div></article>`
  }).reverse().join('')||'<p>As you find evidence, it will be filed here.</p>'
  return Object.keys(s.answers).reverse().map(id=>{
@@ -40,3 +38,4 @@ export function flipImage(button){
  button.setAttribute('aria-label',(expanded?'Reduce ':'Enlarge ')+notes[button.dataset.photo][0])
  wrapper.scrollIntoView({block:'nearest'})
 }
+

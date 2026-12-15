@@ -4,7 +4,7 @@ import {resolve, extname} from 'node:path'
 const flag=(k)=>process.argv.includes(k)?process.argv[process.argv.indexOf(k)+1]:null
 const testing=process.argv.includes('--browser-test')
 const port=Number(flag('--port')||process.env.PORT||5173)
-const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.woff':'font/woff','.webp':'image/webp','.txt':'text/plain; charset=utf-8'}
+const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.woff':'font/woff','.png':'image/png','.webp':'image/webp','.txt':'text/plain; charset=utf-8'}
 process.env.LOCAL_WORKSHOP='1'
 const base=resolve('public')
 createServer(async(req,res)=>{

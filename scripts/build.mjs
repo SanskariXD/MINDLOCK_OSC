@@ -9,7 +9,7 @@ const required=new Set(['index.html','main.js','style.css','mark.svg','grain.svg
 for(const file of await readdir('public')){
  if(!/\.(html|js|css)$/.test(file))continue
  const contents=await readFile('public/'+file,'utf8')
- for(const match of contents.matchAll(/(?:\bfrom\s*['"]|\b(?:src|href)=['"]|url\(['"]?)\.?\/([\w./-]+\.(?:svg|woff|css|js|webp))/g)){
+ for(const match of contents.matchAll(/(?:\bfrom\s*['"]|\b(?:src|href)=['"]|url\(['"]?)\.?\/([\w./-]+\.(?:svg|woff|css|js|webp|png|json|vert|frag))/g)){
   required.add(match[1])
  }
 }

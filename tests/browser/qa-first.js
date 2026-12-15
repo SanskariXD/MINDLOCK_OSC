@@ -24,14 +24,17 @@ export async function first(d) {
     el.value = String(value)
     el.dispatchEvent(new w.Event('input', {bubbles:true}))
   }
-  async function mark(x,y) {
-    const field = await wait('.wt-field')
-    const rect = field.getBoundingClientRect()
+  async function focus(selector,x,y) {
+    const pane = await wait(selector)
+    const field = await wait('.wt-focus')
+    const rect = pane.getBoundingClientRect()
     if (rect.width <= 0 || rect.height <= 0) fail('the iframe needs a visible viewport')
-    field.dispatchEvent(new w.MouseEvent('click', {
-      bubbles:true, cancelable:true, view:w, detail:1,
+    // Aim by mouse, then activate the lens with the keyboard-equivalent click.
+    field.dispatchEvent(new w.PointerEvent('pointermove', {
+      bubbles:true, pointerType:'mouse', pointerId:2,
       clientX:rect.left + rect.width*x, clientY:rect.top + rect.height*y
     }))
+    field.click()
   }
   const concepts = []
   async function lesson() {
@@ -44,28 +47,46 @@ export async function first(d) {
     next.click()
   }
 
-  await click('.titleNav [data-act="start"]')
+  await click('[data-act="start"]')
+  for (const part of ['proof','keycard']) await click('[data-board="' + part + '"]')
+  await click('[data-decoy="0"]')
+  if (d.querySelector('#reelStart') || !d.querySelector('#alert').textContent.includes('204')) fail('wrong-door recording entered the projector')
+  await click('[data-decoy="1"]')
+  if (d.querySelector('#reelStart') || !d.querySelector('#alert').textContent.includes('23:14')) fail('wrong-time recording entered the projector')
+  await click('[data-board="film"]')
   await click('#reelStart')
-  await click('.wt-mode-play .wt-key')
-  await sleep(10050)
-  await wait('.wt-mode-count', 20000)
-  await click('.wt-stop[data-value="1"]')
-  await click('.wt-key')
+  for (const target of [2,3,4]) {
+    await click('.wt-survey .wt-wheel')
+    const counter = (await wait('.wt-number')).textContent
+    if (Number(counter.slice(0,2)) !== target) fail('handwheel moved to ' + counter)
+  }
+  await click('.wt-survey .wt-latch')
+  for (const frame of [0,1,2]) await click('.wt-tally [data-index="' + frame + '"]')
+  await click('.wt-tally .wt-latch')
   await lesson()
-  await click('.wt-piece[data-value="0"]')
-  await mark(.20,.70)
-  await click('.wt-key')
-  await change('.wt-wipe', 0)
-  await wait('.wt-screen.wt-found')
-  await click('.wt-key')
+
+  await click('.wt-recall [data-pick="0"]')
+  await click('.wt-recall .wt-latch')
+  await click('.wt-pair .wt-wheel')
+  await focus('.wt-pane-1',.5,.88)
+  await wait('.wt-pair .wt-locked')
+  await click('.wt-pair .wt-latch')
   await lesson()
-  await click('.wt-mode-trust .wt-stop[data-value="1"]')
-  await click('.wt-key')
-  await change('.wt-seek',4)
-  await wait('.wt-shot.wt-f3')
-  await mark(.754,.554)
-  await click('.wt-stencils [data-value="2"]')
-  await click('.wt-key')
+
+  await click('.wt-trust [data-pick="1"]')
+  await click('.wt-trust .wt-latch')
+  await click('.wt-proofs [data-index="0"]')
+  await click('.wt-sheet .wt-latch')
+  await focus('.wt-pane-0',.754,.554)
+  if (d.querySelector('.wt-locked')) fail('bench detail accepted in empty shot')
+  await click('.wt-scan .wt-pedal')
+  await click('.wt-proofs [data-index="3"]')
+  await click('.wt-sheet .wt-latch')
+  await focus('.wt-pane-3',.754,.554)
+  await wait('.wt-scan .wt-locked')
+  await click('.wt-scan .wt-latch')
+  await click('.wt-print [data-pick="2"]')
+  await click('.wt-print .wt-latch')
   await lesson()
 
   await click('[data-lab="print"]')
@@ -99,6 +120,7 @@ export async function first(d) {
   }
   await click('.ml-submit')
   await lesson()
-  await wait('.ar-room [data-archive="cue"]')
+  await wait('.ar-portrait')
   return {page:'archive',score:280,concepts}
 }
+

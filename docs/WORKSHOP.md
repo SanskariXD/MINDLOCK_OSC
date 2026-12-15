@@ -1,40 +1,77 @@
 # Teaching with The Vanished Monograph
 
-Set aside roughly 30–40 minutes including discussion. For a class, have one browser per pair. The first student handles the objects and the second checks sources. Swap halfway. Use a made-up alias if posting a score.
+A research file has been erased at St. Jude’s Research Institute. The only backup is missing from Room 402. Before the morning review, students must recover the drive, explain which account the records support and decide how to protect the research participants.
 
-Before the first frame, ask students to follow the on-screen instruction without comparing notes. At the end, ask which details they remember independently and which ones became familiar in conversation.
+## Run a paired investigation
 
-| Chapter | What students do | Discussion prompt | Maximum |
+A suggested 45-minute session allows five minutes to introduce the case, 30 minutes to investigate and ten minutes for discussion. Allow more time if students read every **Go deeper** note together. The morning deadline belongs to the story.
+
+1. Give each pair one browser. Ask one student to handle the evidence and the other to record where each claim came from. Swap roles when the witness register opens.
+2. Choose **Open the case**. Remove the review notice, pull the pass off the wall, match the room and time to one of three film strips and select **Insert film**. Each step accepts a tap or click.
+3. Let students watch the four frames without comparing notes. Ask each student to write down one detail independently before the pair files its first answer. Save their original wording for the discussion.
+4. After each decision, let the pair read the field note. Ask them to explain the concept using one specific action they just took. Use **Go deeper** for the follow-up question or limitation.
+5. Before comparing scores, ask each pair for one conclusion, the record supporting it and a different explanation that still fits.
+
+## Controls to demonstrate
+
+| Task | How to do it |
+| --- | --- |
+| Find the next action | Select **Guide** or press **H** to repeat the pointer. Use it again while the pointer is visible for a written hint. |
+| Review the file | Select **Notebook** or press **N**. Enlarge a picture in **Evidence**, reopen feedback in **Concepts**, or write in **My notes**. |
+| Work without dragging | Select a slip and then its destination, tap two prints to connect them, or tap two frames to swap them. Use **Tab** to focus a button and **Enter** or **Space** to activate it. |
+| Inspect small details | Arrow keys adjust the film wheel and move the focused lens. In the archive, tap the magnifier to visit the next unread mark. Use the arrows on the word wheel to change the answer. |
+| Adjust sound and motion | The game menu offers **Describe sounds and footage**, **Reduce motion** and tutorial settings. With sound off, play each cassette clip to compare the visual traces. **Show cues** adds descriptions. |
+| Return to the case | **Esc** dismisses a pointer, closes a panel or opens the game menu. Choose **Title screen** to leave and **Continue the case** to resume in the same browser. |
+
+## Discussion by chapter
+
+| Chapter | What students do | Ask the pair | Points |
 | --- | --- | --- | ---: |
-| The night shift | Count, notice changes and record confidence | How did the counting task change what you attended to? | 120 |
-| Behind closed doors | Read logs, align views and compare sounds | What stays constant when distance, angle or pitch changes? | 160 |
-| The missing connection | Associate a word, use an index and reinterpret an object | When does a plausible association interfere with retrieval? | 120 |
-| Three different truths | Separate personal experience, routine and hearsay | What did each person experience directly? | 120 |
-| Under pressure | Choose an opening and a follow-up | What did the question itself contribute to the answer? | 120 |
-| The deduction room | Connect records, swap events and test an alternative | Which claim could you disprove with a single time stamp? | 240 |
-| The reveal | Weigh evidence, identify sources and plan a handover | How can you explain pressure without excusing a decision? | 120 |
+| The night shift | Advance the film, mark remembered sightings, compare two exposures, rate confidence and enlarge a bench detail. | What did keeping a running count make easier to miss? Which words in your description go beyond what the picture shows? | 120 |
+| Behind closed doors | Turn the proof, sync the watch with two log entries, align inventory photographs and compare the cassette with three sounds. | Which features survive a change in angle or distance? What would distinguish a copying error from a deliberate repeat? | 160 |
+| The missing connection | Turn over a portrait, optionally give a word association, file a recorded reply, inspect a drawer and reinterpret the cabinet plan. | When did your own association compete with the recorded one? Which assumption about the cabinet limited your search? | 120 |
+| Three different truths | Sort Maya’s statement by source, request a record for Vance and compare Julian’s recollection with the film. | Which details came from direct experience, routine knowledge or another person? | 120 |
+| Under pressure | Choose an opening question, follow up, present an exhibit and file each interview. | What information did your question supply? How could you invite a fuller account without suggesting an answer? | 120 |
+| The deduction room | Test three links, order six events, challenge a rival account and request a search. Retrieve the drive, turn it over and match its inventory number. | Which evidence rules out a proposed route? Which record establishes only an opportunity? | 240 |
+| The reveal | Support an account with two exhibits, trace a description back to its source and seal the handover. | How do funding and authority affect your explanation? Who should see the interview records, and why? | 120 |
 
-Each of the 25 first decisions is worth up to 40 points. Focused, closed interview questions may receive 20. Hints, confidence, personal word association and clarifying follow-ups are unscored. Feedback appears immediately and can be reopened in the notebook. A wrong decision still lets a student finish the investigation. Compare reasoning across teams before revealing ranks.
+## What the score means
 
-## Adjusting the discussion
+There are 25 scored decisions worth up to 40 points each, for a maximum of 1,000. A focused but narrow opening question can earn 20 in each interview. The first opening counts even if the player changes seats or repairs the question. Comparing exhibits and asking follow-ups can improve the account without changing that score.
 
-- **Year 1**. Ask each pair to name one observed detail, one inference and the source of each. Use short-term storage and working memory to discuss the opening task.
-- **Year 2**. Compare episodic recollection with semantic knowledge. Ask why a routine can intrude when recalling a particular night.
-- **Year 3**. In a clinical group, compare the potential functions of a technical explanation. In a forensic group, rewrite a leading question as an invitation to recall. No expression establishes deception or a diagnosis.
-- **Year 4**. Require one alternative explanation for each inference and identify a record that would discriminate between alternatives. Discuss authority, institutional responsibility and who should see the raw data.
+Some tasks require a correction before the next field note appears. The first scored choice still stands. Moving props, using hints, entering a personal word association and rating confidence carry no points. Use **Concepts** and **Review my reasoning** to compare the original decision with the explanation.
 
-## Debrief limits
+## Adjust the discussion by year
 
-The cover, illustrated reconstruction and witness statements may suggest details. There is no control group. No individual response demonstrates a memory impairment, defence mechanism or susceptibility to misinformation. Treat the report as a record of choices made during this case.
+- **Year 1** — Have students distinguish holding a number briefly from updating it as new frames appear. Ask for an observation and an inference about the same object.
+- **Year 2** — Compare memory for a particular event with long-term knowledge of a familiar place. Ask how a later description could become familiar enough to feel like a personal recollection.
+- **Year 3** — In a clinical group, explore several reasons someone might retreat into technical language. In a forensic group, rewrite a leading question and describe how the new wording changes what the witness can volunteer.
+- **Year 4** — Have students defend an alternative account, identify a record that could weaken it and propose a limited disclosure plan. Ask who should handle a data correction, a conduct review and support for a student under pressure.
+
+<details>
+<summary>Facilitator notes with case spoilers</summary>
+
+**Return to the first description.** The monochrome film shows a flat, pale rectangle. Maya reports that the porter called it a red envelope. Ask students to underline any words they added later and identify when they first heard them. A confident recollection can still have an uncertain source.
+
+**Separate timing, access and motive.** The local deletion preceded the corridor outage by seven minutes. The workstation was offline. The safe opened three minutes after the deletion, but the code was shared. Julian’s card, his knowledge of the unplugged incubator and the marked proof support the account that he concealed the backup to delay review. Ask what evidence would independently establish who used the code.
+
+**Keep distinct questions open.** Finding the drive in B-4 and matching its serial supports recovery of the inventory item. It leaves open how the duplicate arose. Preserve the originals, document the repeated entry and request an independent review with limited access to the interviews.
+
+</details>
+
+## Limits and privacy
+
+This is one scripted fictional case. The score records decisions made with these clues. It cannot establish a memory impairment, deception, a defence mechanism or a diagnosis. Students may discuss intellectualization or rationalization as possible interpretations alongside ordinary uncertainty or a desire to explain events accurately.
+
+Version 3 keeps one case and its notes in the current browser. Earlier saves use a different slot. A new investigation replaces the current local case. **Save report** includes the first choices, confidence rating, word association and personal notes. On shared devices, avoid identifying information and handle the downloaded file accordingly.
+
+Posting a score is optional. Use a fictional team alias. The scoring service receives the alias, a random case ID and the answer numbers. The public leaderboard shows the top 25 aliases and totals. Organisers can view chapter totals. Personal notes, confidence and the typed association stay out of the score submission. Starting over leaves a posted score intact.
 
 ## Reading
 
-- [OpenStax Psychology 2e, How Memory Functions](https://openstax.org/books/psychology-2e/pages/8-1-how-memory-functions)
-- [OpenStax Psychology 2e, Problems with Memory](https://openstax.org/books/psychology-2e/pages/8-3-problems-with-memory)
-- [OpenStax Psychology 2e, Problem Solving](https://openstax.org/books/psychology-2e/pages/7-3-problem-solving)
-- [APA Dictionary, perceptual constancy](https://dictionary.apa.org/perceptual-constancy)
-- [APA Dictionary, source monitoring](https://dictionary.apa.org/source-monitoring)
-- [APA Dictionary, word-association test](https://dictionary.apa.org/word-association-test)
-- [APA Dictionary, psychosocial](https://dictionary.apa.org/psychosocial)
-- [APA Dictionary, intellectualization](https://dictionary.apa.org/intellectualization)
-- [APA Dictionary, rationalization](https://dictionary.apa.org/rationalization)
+The in-game **Reading list** is available through **Settings**. For a focused seminar, pair one reading with an exhibit.
+
+- For the camera task, see OpenStax Psychology 2e on [how memory functions](https://openstax.org/books/psychology-2e/pages/8-1-how-memory-functions) and [problems with memory](https://openstax.org/books/psychology-2e/pages/8-3-problems-with-memory).
+- For the desk and archive, see OpenStax on [problem solving](https://openstax.org/books/psychology-2e/pages/7-3-problem-solving) and the APA Dictionary entries for [perceptual constancy](https://dictionary.apa.org/perceptual-constancy) and the [word-association test](https://dictionary.apa.org/word-association-test).
+- For the interviews, compare the APA Dictionary entries for [source monitoring](https://dictionary.apa.org/source-monitoring), [intellectualization](https://dictionary.apa.org/intellectualization), [rationalization](https://dictionary.apa.org/rationalization) and [psychosocial](https://dictionary.apa.org/psychosocial).
+

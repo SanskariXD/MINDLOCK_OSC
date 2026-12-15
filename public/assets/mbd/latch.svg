@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 74 189" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#25262e"/><stop offset=".05" stop-color="#76818d"/><stop offset=".38" stop-color="#b5bfc3"/><stop offset=".47" stop-color="#4b4d56"/><stop offset=".7" stop-color="#252530"/><stop offset="1" stop-color="#828991"/></linearGradient>
+ <linearGradient id="dark" x2=".25" y2="1"><stop stop-color="#565961"/><stop offset=".12" stop-color="#2a2c32"/><stop offset=".78" stop-color="#15161d"/><stop offset="1" stop-color="#090a0d"/></linearGradient>
+ <linearGradient id="shell" x2="1" y2=".37"><stop stop-color="#4b505b"/><stop offset=".12" stop-color="#989ea7"/><stop offset=".24" stop-color="#777f84"/><stop offset=".7" stop-color="#5c676e"/><stop offset="1" stop-color="#3a414b"/></linearGradient>
+ <pattern id="slots" width="8" height="5" patternUnits="userSpaceOnUse"><path d="M0 1h5" stroke="#030609" stroke-width="3"/><path d="M1 3h4" stroke="#9ea5af" stroke-opacity=".23"/></pattern>
+ <g id="bolt"><circle r="5.6" fill="#101017"/><circle cy="-1" r="4.6" fill="url(#steel)" stroke="#b7b9be" stroke-width=".7"/><path d="M-2-3L2 1m0-4-4 4" stroke="#11131d" stroke-width="1.4"/></g>
+ 
+</defs>
+<rect x="6" y="3" width="62" height="181" rx="9" fill="#10121b" stroke="url(#steel)" stroke-width="5"/>
+<rect x="12" y="8" width="49" height="167" rx="12" fill="url(#dark)"/>
+<path fill="url(#steel)" stroke="#90959f" d="M19 16Q37 8 54 16V159Q37 168 19 159Z"/>
+<path d="M22 36H51V140H22Z" fill="url(#shell)"/>
+<path d="M25 42V132" stroke="#dad9da" opacity=".7" stroke-width="2"/>
+<path d="M48 38V134" stroke="#252828" opacity=".64" stroke-width="4"/>
+<use href="#bolt" x="37" y="24"/><use href="#bolt" x="37" y="152"/>
+</svg>

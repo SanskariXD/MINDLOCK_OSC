@@ -1,7 +1,7 @@
 export const chapters=[
  ['The night shift','watch recall','Count the frames that show a person in the corridor. You can pause the recording.'],
- ['Behind closed doors','lab','Check the printer, the monitor, the open desk drawer and the safe. Try the lamp, too.'],
- ['The missing connection','archive','Follow the archive from left to right. The reels index the drawers. A service tag hangs from the tall cabinet.'],
+ ['Behind closed doors','lab','Examine the printer proof, the watch, the inventory prints and the corridor cassette.'],
+ ['The missing connection','archive','Inspect the print under the safelight. Look behind card 17 for a maintenance ticket.'],
  ['Three different truths','voices','A statement may mix two sources. Ask whether each part was seen, remembered or repeated.'],
  ['Under pressure','talk','Let each person tell their story. Ask about a single detail without suggesting what happened.'],
  ['The deduction room','links order counter recover drive','Check the timestamps in your notebook. A card can only establish what was actually recorded.'],

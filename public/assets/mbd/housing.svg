@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 490 440" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#25262e"/><stop offset=".05" stop-color="#76818d"/><stop offset=".38" stop-color="#b5bfc3"/><stop offset=".47" stop-color="#4b4d56"/><stop offset=".7" stop-color="#252530"/><stop offset="1" stop-color="#828991"/></linearGradient>
+ <linearGradient id="dark" x2=".25" y2="1"><stop stop-color="#565961"/><stop offset=".12" stop-color="#2a2c32"/><stop offset=".78" stop-color="#15161d"/><stop offset="1" stop-color="#090a0d"/></linearGradient>
+ <linearGradient id="shell" x2="1" y2=".37"><stop stop-color="#4b505b"/><stop offset=".12" stop-color="#989ea7"/><stop offset=".24" stop-color="#777f84"/><stop offset=".7" stop-color="#5c676e"/><stop offset="1" stop-color="#3a414b"/></linearGradient>
+ <pattern id="slots" width="8" height="5" patternUnits="userSpaceOnUse"><path d="M0 1h5" stroke="#030609" stroke-width="3"/><path d="M1 3h4" stroke="#9ea5af" stroke-opacity=".23"/></pattern>
+ <g id="bolt"><circle r="5.6" fill="#101017"/><circle cy="-1" r="4.6" fill="url(#steel)" stroke="#b7b9be" stroke-width=".7"/><path d="M-2-3L2 1m0-4-4 4" stroke="#11131d" stroke-width="1.4"/></g>
+ 
+</defs>
+<path fill="url(#dark)" stroke="#111317" stroke-width="5" d="M4 4H486V432H4Z"/>
+<path fill="url(#steel)" d="M8 7H482V421H8Z"/>
+<path fill="#090c14" stroke="#15191d" stroke-width="9" d="M22 23H467V403H22Z"/>
+<path fill="url(#shell)" opacity=".31" d="M36 36L98 91H391L453 36V394L387 334H98L36 394Z"/>
+<path fill="url(#slots)" d="M107 103H379V310H107Z"/>
+<path fill="url(#dark)" d="M36 386L94 320H396L458 386Z"/>
+<path fill="url(#steel)" d="M36 385H455V395H36Z"/>
+<path d="M38 225L88 202H395L450 225V237H38Z" fill="url(#dark)" stroke="#636471" stroke-width="2"/>
+<rect x="36" y="226" width="418" height="12" rx="3" fill="url(#steel)"/>
+<g fill="#0b0f12"><path d="M23 421h45v18H23ZM418 421h45v18h-45Z"/></g>
+<g fill="url(#steel)" stroke="#161820" stroke-width="3"><rect x="1" y="62" width="28" height="57" rx="6"/><rect x="1" y="306" width="28" height="57" rx="6"/></g>
+<use href="#bolt" x="17" y="18"/><use href="#bolt" x="471" y="18"/><use href="#bolt" x="17" y="404"/><use href="#bolt" x="471" y="404"/>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 430" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#25262e"/><stop offset=".05" stop-color="#76818d"/><stop offset=".38" stop-color="#b5bfc3"/><stop offset=".47" stop-color="#4b4d56"/><stop offset=".7" stop-color="#252530"/><stop offset="1" stop-color="#828991"/></linearGradient>
+ <linearGradient id="dark" x2=".25" y2="1"><stop stop-color="#565961"/><stop offset=".12" stop-color="#2a2c32"/><stop offset=".78" stop-color="#15161d"/><stop offset="1" stop-color="#090a0d"/></linearGradient>
+ <linearGradient id="shell" x2="1" y2=".37"><stop stop-color="#4b505b"/><stop offset=".12" stop-color="#989ea7"/><stop offset=".24" stop-color="#777f84"/><stop offset=".7" stop-color="#5c676e"/><stop offset="1" stop-color="#3a414b"/></linearGradient>
+ <pattern id="slots" width="8" height="5" patternUnits="userSpaceOnUse"><path d="M0 1h5" stroke="#030609" stroke-width="3"/><path d="M1 3h4" stroke="#9ea5af" stroke-opacity=".23"/></pattern>
+ <g id="bolt"><circle r="5.6" fill="#101017"/><circle cy="-1" r="4.6" fill="url(#steel)" stroke="#b7b9be" stroke-width=".7"/><path d="M-2-3L2 1m0-4-4 4" stroke="#11131d" stroke-width="1.4"/></g>
+ 
+</defs>
+<path d="M44 190L90 20H422L455 178Z" fill="url(#dark)"/>
+<path fill="#e5e5d8" stroke="#737c84" stroke-width="2" d="M105 159L136 2H350L379 157Z"/>
+<path fill="url(#shell)" stroke="#10161e" stroke-width="4" d="M3 200L36 108H457L497 200V398L476 413H28L3 398Z"/>
+<path fill="url(#dark)" d="M6 196H494V326H6Z"/>
+<path fill="url(#steel)" d="M4 322H496V335H4Z"/>
+<path fill="url(#slots)" d="M18 210H62V300H18ZM434 210H476V300H434Z"/>
+<path fill="#040407" d="M84 223H412V318H84Z"/>
+<path fill="#ebe8dc" stroke="#777" stroke-width="2" d="M124 261H370L409 331H93Z"/>
+<path d="M128 295H338M142 278H330M138 283H365M121 308H355" stroke="#707474" stroke-width="2"/>
+<path fill="url(#shell)" stroke="#2d2f32" stroke-width="4" d="M18 341H478V394H18Z"/>
+<path d="M167 344H326L312 373H181Z" fill="url(#dark)"/>
+<path d="M41 118H209L202 158H30Z" fill="url(#dark)"/>
+<path d="M49 127H178L176 148H43Z" fill="#a2b1ac"/>
+<text x="56" y="143" fill="#121b1a" font-size="15" font-family="monospace">ONLINE</text>
+<circle cx="411" cy="149" r="19" fill="url(#steel)" stroke="#0e1620" stroke-width="4"/>
+<use href="#bolt" x="23" y="365"/><use href="#bolt" x="469" y="365"/>
+</svg>

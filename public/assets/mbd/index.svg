@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 430" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#25262e"/><stop offset=".05" stop-color="#76818d"/><stop offset=".38" stop-color="#b5bfc3"/><stop offset=".47" stop-color="#4b4d56"/><stop offset=".7" stop-color="#252530"/><stop offset="1" stop-color="#828991"/></linearGradient>
+ <linearGradient id="dark" x2=".25" y2="1"><stop stop-color="#565961"/><stop offset=".12" stop-color="#2a2c32"/><stop offset=".78" stop-color="#15161d"/><stop offset="1" stop-color="#090a0d"/></linearGradient>
+ <linearGradient id="shell" x2="1" y2=".37"><stop stop-color="#4b505b"/><stop offset=".12" stop-color="#989ea7"/><stop offset=".24" stop-color="#777f84"/><stop offset=".7" stop-color="#5c676e"/><stop offset="1" stop-color="#3a414b"/></linearGradient>
+ <pattern id="slots" width="8" height="5" patternUnits="userSpaceOnUse"><path d="M0 1h5" stroke="#030609" stroke-width="3"/><path d="M1 3h4" stroke="#9ea5af" stroke-opacity=".23"/></pattern>
+ <g id="bolt"><circle r="5.6" fill="#101017"/><circle cy="-1" r="4.6" fill="url(#steel)" stroke="#b7b9be" stroke-width=".7"/><path d="M-2-3L2 1m0-4-4 4" stroke="#11131d" stroke-width="1.4"/></g>
+ <g id="card"><rect width="214" height="93" fill="url(#dark)" stroke="#151519" stroke-width="2"/>
+<rect x="3" y="4" width="206" height="84" fill="url(#shell)" stroke="#969999"/>
+<rect x="44" y="12" width="127" height="35" fill="#0c1117" stroke="url(#steel)" stroke-width="4"/>
+<rect x="52" y="16" width="111" height="26" fill="#e7e2d2"/>
+<path fill="url(#steel)" stroke="#151519" stroke-width="2" d="M54 73Q60 45 107 50T160 73Z"/>
+<use href="#bolt" x="37" y="62"/><use href="#bolt" x="177" y="62"/></g>
+</defs>
+<path d="M4 5H476L497 29V416H4Z" fill="url(#dark)" stroke="#131719" stroke-width="5"/>
+<path d="M8 8H471V415H8Z" fill="url(#shell)"/>
+<use href="#card" x="18" y="17"/><use href="#card" x="244" y="17"/>
+<use href="#card" x="18" y="115"/><use href="#card" x="244" y="115"/>
+<use href="#card" x="18" y="213"/><use href="#card" x="244" y="213"/>
+<use href="#card" x="18" y="311"/><use href="#card" x="244" y="311"/>
+<g font-size="17" fill="#353731" font-family="monospace" text-anchor="middle"><text x="124" y="54">A – C</text><text x="351" y="54">D – F</text><text x="124" y="152">G – I</text><text x="351" y="152">J – L</text><text x="124" y="250">M – O</text><text x="351" y="250">P – R</text><text x="124" y="348">S – V</text><text x="351" y="348">W – Z</text></g>
+</svg>

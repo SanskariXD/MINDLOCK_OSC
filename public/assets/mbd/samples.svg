@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 136" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#25262e"/><stop offset=".05" stop-color="#76818d"/><stop offset=".38" stop-color="#b5bfc3"/><stop offset=".47" stop-color="#4b4d56"/><stop offset=".7" stop-color="#252530"/><stop offset="1" stop-color="#828991"/></linearGradient>
+ <linearGradient id="dark" x2=".25" y2="1"><stop stop-color="#565961"/><stop offset=".12" stop-color="#2a2c32"/><stop offset=".78" stop-color="#15161d"/><stop offset="1" stop-color="#090a0d"/></linearGradient>
+ <linearGradient id="shell" x2="1" y2=".37"><stop stop-color="#4b505b"/><stop offset=".12" stop-color="#989ea7"/><stop offset=".24" stop-color="#777f84"/><stop offset=".7" stop-color="#5c676e"/><stop offset="1" stop-color="#3a414b"/></linearGradient>
+ <pattern id="slots" width="8" height="5" patternUnits="userSpaceOnUse"><path d="M0 1h5" stroke="#030609" stroke-width="3"/><path d="M1 3h4" stroke="#9ea5af" stroke-opacity=".23"/></pattern>
+ <g id="bolt"><circle r="5.6" fill="#101017"/><circle cy="-1" r="4.6" fill="url(#steel)" stroke="#b7b9be" stroke-width=".7"/><path d="M-2-3L2 1m0-4-4 4" stroke="#11131d" stroke-width="1.4"/></g>
+ 
+</defs>
+<path fill="url(#dark)" d="M0 32L43 0H270L310 32V135H0Z"/>
+<path fill="url(#steel)" d="M5 32L45 9H265L304 32Z"/>
+<rect x="3" y="31" width="304" height="98" fill="url(#shell)" stroke="#100e10" stroke-width="2"/>
+<path d="M3 44H307M16 112H294" fill="none" stroke="#343536" stroke-width="4"/>
+<path d="M4 46H304M16 116H294" fill="none" stroke="#abadae" stroke-width="1"/>
+<rect x="36" y="55" width="238" height="50" fill="#d6d2be" stroke="#222329" stroke-width="3"/>
+<text font-size="24" x="55" y="88" fill="#353434" font-family="monospace">EMPTY RACKS</text>
+<use href="#bolt" x="19" y="80"/><use href="#bolt" x="291" y="80"/>
+</svg>

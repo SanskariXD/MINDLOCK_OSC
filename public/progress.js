@@ -1,5 +1,5 @@
 import {ids,notes,questions,validate} from './case.js'
-export const storageKey='mindlock:402:v2'
+export const storageKey='mindlock:402:v3'
 export const fresh=()=>({page:'intro',answers:{},choices:{},evidence:[],notes:'',extras:{},guided:{},word:'',confidence:'',started:Date.now()})
 export function recordNote(s,id){
  if(notes[id]&&!s.evidence.includes(id))s.evidence.push(id)

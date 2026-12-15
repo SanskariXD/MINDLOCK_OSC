@@ -43,15 +43,16 @@ frame.onload=async()=>{
  if(start==='links'){log('Board');log(JSON.stringify(await links(d)));start='verdict'}
  if(start==='verdict'){
   log('Review')
+  const drive=d.querySelector('#drive'); if(!drive?.dataset.renderer)throw Error('Missing drive renderer');log('Model '+drive.dataset.renderer)
   if(p.includes('retry')){
-   for(const sel of ['[data-person="0"]','[data-ex="2"]','[data-ex="4"]','.fn-submit'])await act(sel)
+   for(const sel of ['[data-person="0"]','[data-ex="2"]','[data-ex="4"]','.rv-submit'])await act(sel)
    if(!d.querySelector('#alert').innerText.includes('offline'))throw new Error('Missing contradiction')
    for(const sel of ['[data-ex="2"]','[data-ex="4"]'])await act(sel)
   }
-  for(let sel of ['[data-person="1"]','[data-ex="2"]','[data-ex="4"]','.fn-submit','[data-act=after]',...Array(5).fill('.fn-wind button:last-child'),'.fn-submit','[data-act=after]','[data-dest="0"]','.fn-envelope button'])await act(sel)
+  for(let sel of ['[data-person="1"]','[data-ex="2"]','[data-ex="4"]','.rv-submit','[data-act=after]',...Array(5).fill('.rv-wind button:last-child'),'.rv-submit','[data-act=after]','[data-dest="0"]','.rv-stamp'])await act(sel)
   await new Promise(r=>setTimeout(r,600))
-  for(let sel of ['[data-act=after]',...Array(3).fill('.fn-voice button')])await act(sel)
-  const report=d.querySelector('.fn-total').textContent
+  for(let sel of ['[data-act=after]',...Array(3).fill('.rv-next')])await act(sel)
+  const report=d.querySelector('.rv-total').textContent
   if(report!==(p.includes('retry')?'960 / 1000':'1000 / 1000'))throw new Error(report)
   await act('[data-act="journal"]')
   if(d.querySelectorAll('.journal article').length!==25) throw new Error('Missing lessons')

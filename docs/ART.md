@@ -1,23 +1,44 @@
-# Art direction for The Vanished Monograph
+# The Vanished Monograph · Visual assets and controls
 
-The game ships 20 locally served WebP files. Fifteen new AI-generated illustrations or sheets join five original detail assets from the workshop case. Characters and settings are fictional. The menu lettering, type, guided arrows, interactive parts and evidence overlays are implemented in the browser. No player information is sent to an image or speech service.
+The first screen uses the third supplied reference, the amber evidence wall. The player opens the case there, removes the review notice and room pass, and selects the strip with the same room and time and takes it to the viewer. The notice, pass and negative are separate controls. Text on the props and in the field notebook carries the case evidence. Incidental lettering in the reference images is scenery.
 
-## Scenes
+## Image credits
 
-| Setting | Art | Motion and interaction |
-| --- | --- | --- |
-| Title | cover | Low sun on a crowded investigation wall. The detective and board move at different depths. Wide original SVG lettering, a keyhole counter and a pencil circle carry the title. |
-| Brief | entry | Rain on a blue corridor, with a spill of red light from Room 402. |
-| Video console | desk, tape | An overhead desk and a 2×2 sheet of monochrome stills. The tape transport, counter, divider, dials and traces are live controls. |
-| Room 402 | lab, folders, safeopen | A blue evening room with a warm desk lamp. Boundaries for the printer, CRT, drawer, lamp and safe are measured on the 1672 × 941 painting. |
-| Darkroom | archive, recorder | A developer tray and red light frame a reel machine, cabinet and index. The lens duplicates and scales the actual text beneath it. |
-| Testimony | maya, vance, julian | Each 1942 × 809 triptych runs from neutral to guarded to engaged. Portrait changes express the interview dynamic. They carry no truth score. |
-| Reconstruction | board, inside | A charcoal board, illustrated evidence and red threads. Each thread is drawn between the pins’ current positions. |
-| Concepts and notebook | labnotes, archiveprints, boardprints | Four square close-ups in each sheet. Labels, dialogue, claims and transcripts are separate HTML. Use those records for exact evidence. |
-| Closing statement | afterhours, hiding, dawn | A return to the lab, a reconstruction and the decision outside the institute. These illustrations are revealed only after handover. |
+The project owner supplied the six scene references. The table follows their original order. Paths in this section are relative to `public/assets/`.
 
-The camera, open safe, folders, inside of the cabinet and tape recorder are retained from the original workshop. When replacing an image, check the coordinates and crop positions for every view that shares it. Check both narrow portrait and wide landscape dimensions.
+| Reference | Distributed file | Source size | Use in the game |
+| --- | --- | --- | --- |
+| 1 · Interview | `source/questioning.png` | 1510 × 835 | The room, Maya, the folder and the recorder use different masked regions. The live dialogue and witness selector sit over the scene. |
+| 2 · Darkroom | `source/darkroom.webp` | 1485 × 835 | The portrait, paper, glass rim and handle have separate outlines. Moving the lens enlarges the content underneath it, including the words on the index card. |
+| 3 · Evidence wall | `source/wall.png` | 736 × 473 | Masks in `title/` separate the observer from the wall. The title uses its own `wordmark.svg`. |
+| 4 · Deduction board | `source/strings.webp` | 1198 × 672 | The lamp, file stack and paper textures sit around movable evidence. The red threads follow the pins as the player moves the prints. |
+| 5 · Witness register | `source/registry.png` | 736 × 414 | Eight controls follow the perspective of the photographed sheet on wide displays. Narrow displays lay out the witness portraits and five exhibits in a grid. |
+| 6 · Evidence desk | `source/tabletop.png` | 736 × 414 | The proof, notebook, watch, cassette and loose prints use separate crops. Moving an object changes its position and which paper lies on top. |
 
-## Type and audio
+The four PNGs retain the supplied bytes. The darkroom and deduction board are WebP conversions at their original dimensions. The checksums in `tests/workshop.test.js` identify the six distributed files. The supplied references have no separate artist credits or licence terms recorded here.
 
-DM Sans, DM Mono, Montserrat and Lora are served locally. Their SIL Open Font Licences are in `public/type`. Digital readouts and the title use original paths. Web Audio synthesises the instrumental music, room ambience, prop interactions and evidence sounds. The research reel displays a timed transcript. The game has no recorded voice track.
+### Edited and additional images
+
+- Generative image editing filled areas exposed when foreground objects move. The resulting backgrounds are `title/empty.webp` for the wall, `room/felt.webp` for the desk, `room/bath.webp` for the darkroom and `room/cork.webp` for the board.
+- The portraits in `cast/julian.webp` and `cast/vance.webp` were made with generative image editing using the interview reference. They have transparent backgrounds. Maya comes directly from the supplied image.
+- `public/art/tape.webp` is the existing generated illustration of four monochrome corridor frames. The viewer, witness comparison and notebook use crops of this same sheet so the evidence stays consistent.
+- The other props include SVG film guides and optics in `wt/`, the desk clip in `ml/`, the cabinet plan in `ar/`, dialogue borders in `iv/` and the cabinet, rack, latch and drive parts in `mbd/`.
+
+## How the scenes move
+
+The game combines image layers, SVG masks, browser controls and canvas drawing. On the title screen the observer shifts slightly with the mouse and dust moves through the light. In the viewer the two comparison lenses share the same film coordinates. On the board each thread has two anchored ends and a flexible middle. Drag a tack to connect prints or drag the paper to reposition it.
+
+The drive inspection uses a mesh built in C++ and displayed with WebGL. A Canvas fallback supports inspection without WebGL. Tap or swipe to turn the drive over and copy its inventory digits. The rest of the investigation uses staged views with specific objects the player can handle.
+
+Interview lines and responses are scripted. The opening question affects the reply, posture and follow-up choices. The player can pause a line with the recorder, replay it, reveal the full reply or consult the first statement. These movements illustrate the exchange. They provide no measure of honesty.
+
+## Type and sound
+
+The game serves DM Sans, DM Mono, Montserrat and Lora locally. Their SIL Open Font Licence files are in `public/type/`. The cover also uses a system serif for the institute name and opening prompt.
+
+Web Audio generates the score, ambience, prop sounds and comparison clips. The research reel and interviews use timed text. There is no recorded speech. The cassette can show pitch and timing visually with sound muted.
+
+## Checks after an asset change
+
+Keep the source dimensions and crop coordinates together. Check the title silhouette, both lens positions, contact sheet hit areas, portrait alignment and the digits on the drive in portrait and landscape views. If a source changes intentionally, review the result before replacing its checksum. The browser checks in `tests/browser/` exercise the scene controls separately from the file checks.
+

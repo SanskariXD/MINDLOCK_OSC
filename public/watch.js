@@ -1,419 +1,589 @@
 import { camera, questions } from './case.js'
-import { ic, pad } from './ui.js'
+import { html, ic, pad } from './ui.js'
 
-const times = ['03', '09', '16', '21']
-const confidence = ['Low', 'Medium', 'High']
-const file = ['Trolley', 'Person', 'Umbrella']
-const stencils = ['Sealed research notes', 'Drive with cable', 'Flat, pale rectangle']
-const brief = {
-  play: ['The last visitor', 'The camera caught four frames. Keep a running count of the shots that show someone outside Room 402.'],
-  count: ['The first count', 'Security logged at least two sightings. How many of the four frames showed a person in the hall?'],
-  place: ['A second change', 'Something appeared by the glass between shots 1 and 2. Place what you remember on the earlier image.'],
-  compare: ['Check the glass', 'Pull the divider left to develop the second shot. Compare it with your reconstruction.'],
-  trust: ['Before you look', 'A porter reported an object on the bench. How sure are you of what you saw there? This is unscored.'],
-  inspect: ['Find the object', 'Wind to the last exposure. Tap the item on the bench to examine it.'],
-  trace: ['Trace the outline', 'Lay a tracing over the enlargement. File only the details you can verify from this frame.']
+// All coordinates are relative to one 836 × 470 negative, never to the viewport.
+const stops = ['03', '09', '16', '21']
+const time = i => '23:14:' + stops[i]
+const plates = ['trolley', 'person', 'umbrella', 'unseen']
+const certainty = ['Low', 'Medium', 'High']
+const optics = [1.5, 2, 3, 4, 6]
+const asset = name => `./assets/wt/${name}.svg`
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n))
+const bits = mark => stops.filter((_, i) => mark & (1 << i)).length
+const frame = (i, extra = '') => `<div aria-hidden="true" class="wt-emulsion wt-f${i} ${extra}"></div>`
+const chapter = {
+  survey: ['Camera 04', 'Count the frames that show a person outside Room 402.', 'Advance film'],
+  tally: ['First recall', 'Mark each frame where you saw a person. The guard logged at least two.', 'Move pencil'],
+  recall: ['Reconstruction', 'What appeared beside the glass between the first two frames?', 'Change slide'],
+  pair: ['Comparator', 'Locate a wheel that appears only in the second frame.', 'Magnification'],
+  trust: ['Witness log', 'How sure are you about what you saw on the bench?', 'Set confidence'],
+  sheet: ['Contact sheet', 'Find the frame where something has been left on the bench.', 'Select frame'],
+  scan: ['Enlarger', 'Move the lens over the object on the bench and take a print.', 'Magnification'],
+  print: ['Exhibit 01', 'Which description can you verify from this print alone?', 'Change label']
 }
 
-// Original line drawings for the reconstruction pieces, also used on the frozen image.
-const drawings = [
-  '<path d="M11 41V13q0-4 4-4h20q3 0 3 4v28M11 17h27M11 20h27M11 35h27M11 32h27M38 13l5-4h3"/><circle cx="13" cy="42" r="3"/><circle cx="36" cy="42" r="3"/>',
-  '<circle cx="24" cy="8" r="5"/><path d="M14 29l1-10q0-5 5-5h8q5 0 5 5l2 10m-16-9v9l-1 15h4l2-14 2 14h4l-1-15v-9"/>',
-  '<path d="M24 3v4m0 16v17q0 8-6 4l-1-4M3 25q1-16 21-18 19 1 21 18-5-6-10 0-11-6-21 0-6-6-11 0zM14 25q2-15 10-18 8 3 11 18"/>'
-]
-// The four corners are measured on the 5× crop of frame 4.
-const traces = [
-  '<path d="M16 36L51 32 87 60 46 67Z M16 36l35 14V32M16 42l29 31 42-7"/><circle cx="51" cy="50" r="5"/>',
-  '<path d="M16 36L51 32 87 60 46 67Z M16 36v6l30 31 41-7v-6M71 48l7-3C112 44 90 21 89 14H76"/><rect x="69" y="12" width="9" height="6"/>',
-  '<path d="M16 36L51 32 87 60 46 67Z"/>'
-]
-const sketch = i => `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2">${drawings[i]}</svg>`
-const shot = (i, extra='') => `<div class="wt-shot wt-f${i} ${extra}" aria-hidden="true"></div>`
-const timecode = i => '23:14:' + times[i]
-const transport = (title, icon, disabled=false) =>
-  `<button class="wt-key" ${disabled ? 'disabled' : ''}>${ic(icon)}<span>${title}</span></button>`
-const readout = text => `<output class="wt-out" aria-live="polite">${text}</output>`
-const reels = `<div class="wt-tape" aria-hidden="true"><div class="wt-window"><i></i><b></b><i></i></div><span>402 &nbsp; / &nbsp; NIGHT SHIFT</span></div>`
+function step(c, d) {
+  if (!c.answered('count')) return d.closed ? 'tally' : 'survey'
+  if (!c.answered('shift')) return d.memory == null ? 'recall' : 'pair'
+  if (!c.s.confidence) return 'trust'
+  if (d.printed) return 'print'
+  return d.open == null ? 'sheet' : 'scan'
+}
 
-function screen(mode) {
-  if (mode === 'count' || mode === 'trust') return `
-    <div class="wt-hold" aria-hidden="true">
-      <div class="wt-format">CAM 04 &nbsp; / &nbsp; END OF TAPE</div>
-      <strong>––</strong>${mode === 'count' ? 'Frames with a person' : 'Your confidence'}
+function gate() {
+  return `<div class="wt-reels">
+    ${stops.map((_,n) => `<div class="wt-frame">
+      ${frame(n)}<span>CAM 04 &nbsp; ${time(n)}</span><b>${pad(n+1)}</b>
+    </div>`).join('')}
+  </div><div class="wt-mask" aria-hidden="true"></div>
+  <button class="wt-film" aria-label="Advance film by one exposure"></button>
+  <span class="wt-curtain"></span>`
+}
+
+function proof(i, blank) {
+  return `<button class="wt-proof" data-index="${i}" aria-label="Frame ${i+1}, ${time(i)}">
+    <span><b>CAM 04</b> ${time(i)}</span>
+    <div class="wt-square">${blank ? `<b>${pad(i+1)}</b>` : frame(i)}</div>
+    <span>EAST &nbsp; / &nbsp; 402 <b>${pad(i+1)}</b></span>
+    <i aria-hidden="true"></i>
+  </button>`
+}
+
+function proofs(blank) {
+  return `<div class="wt-paper wt-sheet ${blank ? 'wt-negative' : ''}">
+    <div class="wt-proofline">NIGHT SHIFT &nbsp; / &nbsp; CAM 04 <b>${blank ? 'RECALL' : 'PROOFS'}</b></div>
+    <div class="wt-proofs">${stops.map((_, i) => proof(i, blank)).join('')}</div>
+  </div>`
+}
+
+function reconstruction() {
+  return `${frame(0)}<div class="wt-clock">01 &nbsp; ${time(0)}</div>
+    <div class="wt-acetate" aria-hidden="true"></div>
+    <div class="wt-slides" aria-label="Choose a slide">
+      ${plates.map((p,i) => `<button class="wt-slide" data-pick="${i}" aria-label="${html(questions.shift.options[i])}">
+        <img draggable="false" src="${asset(p)}" alt="">
+        ${['Trolley','Person','Umbrella','Unsure'][i]}
+      </button>`).join('')}
     </div>`
-  const i = { play:0, place:0, compare:0, inspect:1, trace:3 }[mode]
-  const peek = mode === 'compare'
-  const zoom = mode === 'trace'
-  return `${shot(i)}
-    ${peek ? shot(1, 'wt-after') + '<div class="wt-split" aria-hidden="true"><i class="wt-grip">‹ ›</i></div>' : ''}
-    ${mode === 'inspect' ? '<span class="wt-bench" aria-hidden="true"></span>' : ''}
-    ${['play','inspect'].includes(mode) ? '<span class="wt-tracking" aria-hidden="true"></span>' : ''}
-    ${zoom ? '<div class="wt-crop" aria-hidden="true"></div><svg class="wt-trace" viewBox="0 0 100 100" aria-hidden="true"></svg><button class="wt-lift" aria-label="Hold to view the original image" disabled></button>' : ''}
-    <div class="wt-cam" aria-hidden="true"><span>CAM 04 &nbsp; ${zoom ? '×5' : 'EAST'}</span><span class="wt-time">${peek ? '01 / 02' : timecode(i)}</span></div>
-    <div class="wt-foot" aria-hidden="true"><span class="wt-state">${zoom ? 'ENLARGEMENT' : peek ? 'COMPARE' : 'STILL'}</span>
-      <span class="wt-index">${peek ? '' : pad(i + 1) + ' / 04'}</span></div>
-    <span class="wt-selection" hidden aria-hidden="true"></span>
-    ${['inspect','place'].includes(mode) ? `<button class="wt-field" aria-label="${mode === 'place' ? 'Mark a location on the first frame' : 'Examine the current frame'}"><i hidden></i></button>` : ''}
-    ${peek ? '<input class="wt-wipe" type="range" min="0" max="100" value="93" aria-label="Drag divider left to reveal frame two">' : ''}`
 }
 
-function tools(mode) {
-  if (mode === 'trust' || mode === 'count') {
-    const values = mode === 'trust' ? confidence : ['02', '03', '04']
-    return `<div class="wt-dial">
-      ${values.map((v,i)=>`<button class="wt-stop" data-value="${i}" aria-pressed="false">${v}</button>`).join('')}
-      <div class="wt-rotary" role="slider" tabindex="0" aria-label="${mode === 'trust' ? 'Confidence dial' : 'Frame count dial'}" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0" aria-valuetext="Unset"><i></i></div>
-    </div>`
-  }
-  if (mode === 'place') return `<div class="wt-pieces">
-    ${file.map((name,i)=>`<button class="wt-piece" data-value="${i}" aria-pressed="false">${sketch(i)}${name}</button>`).join('')}
-    <button class="wt-pass">I didn’t notice a change</button></div>`
-  if (mode === 'trace') return `<div class="wt-stencils">${stencils.map((title,i)=>
-    `<button data-value="${i}" aria-pressed="false"><svg viewBox="0 0 100 100" aria-hidden="true">${traces[i]}</svg>${title}</button>`).join('')}</div>`
-  return reels
+function instrument(i) {
+  return `<div class="wt-pane wt-pane-${i}">
+    <div class="wt-plate">${frame(i)}<span>${pad(i+1)} &nbsp; ${time(i)}</span></div>
+    <div class="wt-scope" aria-hidden="true">
+      <div class="wt-glass">${frame(i,'wt-optical')}</div>
+      <img src="${asset('optic')}" alt="" draggable="false">
+    </div>
+  </div>`
 }
 
-function deck(mode) {
-  const rail = '<div class="wt-track" aria-hidden="true"><i></i><i></i><i></i><i></i></div>'
+function optical(d, dual) {
+  const name = dual ? 'Compare the two shots. Mark a wheel in frame two.' : 'Mark the item on the bench.'
+  return `<div class="wt-optics">
+    ${dual ? instrument(0)+instrument(1) : instrument(d.open)}
+    <button class="wt-focus" aria-label="${name} Move with the arrow keys, then press Enter."></button>
+    <span class="wt-register" hidden>${dual ? 'MATCH' : 'IN FOCUS'}</span>
+  </div>`
+}
+
+function confidence() {
+  return `<div class="wt-pad">
+    <div class="wt-divider"></div>
+    <div class="wt-report">
+      <div class="wt-id">EAST WING &nbsp; / &nbsp; 23:14</div>
+      <h2>The bench</h2>
+      <p>The night porter says something was left here.</p>
+      <div class="wt-rating">${certainty.map((s,i) => `<button data-pick="${i}">${s}</button>`).join('')}</div>
+      <small>Personal record · Unscored</small>
+    </div>
+  </div>`
+}
+
+function report() {
+  return `<div class="wt-output">
+    <div class="wt-photo">
+      <div class="wt-detail">${frame(3)}</div>
+      <span>04 &nbsp; / &nbsp; ${time(3)} &nbsp; ×6</span>
+    </div>
+    <div class="wt-tags">
+      ${questions.bench.options.map((label,i) => `<button data-pick="${i}"><i>${'ABC'[i]}</i>${html(label)}</button>`).join('')}
+    </div>
+  </div>`
+}
+
+function aperture(mode, d) {
   switch (mode) {
-    case 'play': return transport('Play','play') + rail + readout('01 / 04')
-    case 'count': return transport('Log count','check',true) + readout('Select count')
-    case 'trust': return transport('Rewind','reset',true) + readout('Set confidence')
-    case 'place': return transport('Compare','swap',true) + readout('Place a piece')
-    case 'compare': return transport('Log change','note',true) + readout('Pull divider left')
-    case 'inspect': return `<button class="wt-step" aria-label="Previous frame">${ic('back')}</button>
-      <div class="wt-shuttle">${rail}<input class="wt-seek" type="range" aria-label="Wind to frame" min="1" max="4" step="1" value="2"></div>
-      <button class="wt-step" aria-label="Next frame">${ic('next')}</button>${readout('02 / 04')}`
-    case 'trace': return transport('File finding','note',true) + readout('Choose a tracing')
+    case 'survey': return gate()
+    case 'tally': return proofs(true)
+    case 'recall': return reconstruction()
+    case 'pair': return optical(d,true)
+    case 'trust': return confidence()
+    case 'sheet': return proofs(false)
+    case 'scan': return optical(d,false)
+    case 'print': return report()
   }
+}
+
+function viewer(mode, d) {
+  const [title,task,knob] = chapter[mode]
+  return `<section class="wt-room wt-${mode}" aria-label="Film bench">
+    <div class="wt-spare" aria-hidden="true"></div>
+    <div class="wt-proofbook" aria-hidden="true"></div>
+    <div class="wt-unit">
+      <i class="wt-bolt"></i><i class="wt-bolt"></i><i class="wt-bolt"></i><i class="wt-bolt"></i>
+      <header class="wt-instructions">
+        <b>${title}</b><h1>${task}</h1>
+      </header>
+      <div class="wt-projector">
+        <div class="wt-track"></div>
+        <div class="wt-window">${aperture(mode,d)}</div>
+        <div class="wt-track"></div>
+      </div>
+      <div class="wt-motor">
+        <div class="wt-serial" aria-hidden="true">MK. IV &nbsp; • &nbsp; 402</div>
+        <div class="wt-indicator">
+          <output class="wt-number" aria-live="polite"></output>
+          <span>${knob}</span>
+        </div>
+        <button class="wt-wheel" aria-label="${knob}. Turn clockwise, tap, or use the arrow keys.">
+          <img src="${asset('wheel')}" alt="" draggable="false">
+        </button>
+        <button class="wt-pedal" hidden></button>
+        <button class="wt-latch"></button>
+      </div>
+      <output class="wt-status" aria-live="polite"></output>
+    </div>
+  </section>`
+}
+
+// A single ratchet for touch, mouse and keys. Integrate wrapped angle changes
+// across the ±π seam. One quarter turn advances exactly one film perforation.
+function handwheel(node, initial, advance) {
+  let angle = initial * 90, grab, turned = false
+  const set = value => node.style.setProperty('--turn', value+'deg')
+  const polar = e => {
+    const r = node.getBoundingClientRect()
+    return Math.atan2(e.clientY-r.top-r.height/2, e.clientX-r.left-r.width/2) * 180 / Math.PI
+  }
+  const move = sign => {
+    if (advance(sign) !== false) angle += sign * 90
+    set(angle)
+  }
+  set(angle)
+  node.onpointerdown = e => {
+    if (e.button !== 0 || grab) return
+    turned = false
+    grab = {id:e.pointerId, last:polar(e), travel:0}
+    node.setPointerCapture(e.pointerId)
+    node.classList.add('wt-turning')
+  }
+  node.onpointermove = e => {
+    if (e.pointerId !== grab?.id) return
+    const now = polar(e)
+    grab.travel += (now - grab.last + 540) % 360 - 180
+    grab.last = now
+    if (Math.abs(grab.travel) > 8) turned = true
+    // Keep the unspent angle. Dropping it here would advance two frames
+    // on one slow quarter-turn, depending on the device’s event rate.
+    while (Math.abs(grab.travel) >= 50) {
+      const sign = Math.sign(grab.travel)
+      move(sign)
+      grab.travel -= sign * 90
+    }
+    set(angle + grab.travel)
+  }
+  node.onpointerup = node.onpointercancel = node.onlostpointercapture = e => {
+    if (e.pointerId !== grab?.id) return
+    if (e.type === 'pointerup' && Math.abs(grab.travel) >= 45) move(Math.sign(grab.travel))
+    grab = null
+    node.classList.remove('wt-turning')
+    set(angle)
+  }
+  node.onclick = e => {
+    if (!e.detail || !turned) move(1)
+    turned = false
+  }
+  node.onkeydown = e => {
+    const step = {ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key]
+    if (step) { e.preventDefault(); move(step) }
+  }
+  return move
 }
 
 export function mount(c) {
-  const a = c.s.extras.watch ??= {}
-  if (c.answered('bench')) return c.go('lab')
-  const mode = !c.answered('count') ? (a.watched ? 'count' : 'play')
-    : !c.answered('shift') ? (a.sealed ? 'compare' : 'place')
-    : !c.s.confidence ? 'trust' : a.zoom ? 'trace' : 'inspect'
-  const [title, copy] = brief[mode]
-  const root = c.root
-  root.innerHTML = `<section class="wt-stage">
-    <div class="wt-kit wt-mode-${mode}">
-      <section class="wt-unit" aria-label="Video recorder">
-        <div class="wt-rim"><div class="wt-screen">${screen(mode)}</div></div>
-        <div class="wt-deck">${deck(mode)}</div>
-      </section>
-      <section class="wt-side">
-        <div class="wt-sheet">
-          <div class="wt-tag">SECURITY &nbsp; / &nbsp; ROOM 402</div>
-          <h1>${title}</h1><p>${copy}</p>
-          ${['play', 'inspect', 'compare', 'trace'].includes(mode) ? `<p class="wt-cc${c.prefs.caption ? '' : ' wt-reader'}" aria-live="polite" aria-atomic="true"></p>` : ''}
-        </div>
-        ${tools(mode)}
-      </section>
-      <i class="wt-sc"></i><i class="wt-sc"></i><i class="wt-sc"></i><i class="wt-sc"></i>
-    </div>
-  </section>`
-  const $ = sel => root.querySelector(sel)
-  const all = sel => [...root.querySelectorAll(sel)]
-  const glass = $('.wt-screen'), key = $('.wt-key'), output = $('.wt-out')
-  const marker = $('.wt-selection')
-  const describe = text => {
-    if ($('.wt-cc')) $('.wt-cc').textContent = text
-    if ($('.wt-shot')) {
-      $('.wt-shot').setAttribute('role','img')
-      $('.wt-shot').removeAttribute('aria-hidden')
-      $('.wt-shot').setAttribute('aria-label',text)
-    }
+  const d = c.s.extras.watch ??= {}
+  d.frame ??= 0
+  d.marks ??= 0
+  const mode = step(c, d)
+  c.root.innerHTML = viewer(mode, d)
+  const at = selector => c.root.querySelector(selector)
+  const all = selector => [...c.root.querySelectorAll(selector)]
+  const press = (el, label, icon, fn) => {
+    el.hidden = false
+    el.disabled = !fn
+    el.innerHTML = ic(icon) + `<span>${label}</span>`
+    el.onclick = fn ?? null
   }
-  const guide = (selector, title, detail, suffix='') =>
-    c.guide('watch-' + mode + suffix, '.wt-' + selector, title, detail)
-  const answer = (id, i, next='watch') => c.answer(id, i, questions[id].options[i], next)
-  function frame(i) {
-    $('.wt-shot').className = 'wt-shot wt-f' + i
-    $('.wt-time').textContent = timecode(i)
-    $('.wt-index').textContent = output.textContent = pad(i+1) + ' / 04'
-    all('.wt-track i').forEach((el,n)=>el.classList.toggle('on', n<=i))
-    describe(camera[i])
-    if (!c.prefs.still && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      $('.wt-tracking').animate?.([{transform:'translateY(-110%)'}, {transform:'translateY(550%)'}], {duration:230})
-    }
+  const ui = {
+    c, d, mode, at, all,
+    next(sound = 'paper') { c.sfx(sound); c.save(); c.render() },
+    guide(id, target, title, line) {
+      c.hint(line)
+      c.guide('wt-' + id, target, title, line)
+    },
+    latch(...args) { press(at('.wt-latch'), ...args) },
+    pedal(...args) { press(at('.wt-pedal'), ...args) },
+    number(text) { at('.wt-number').textContent = text },
+    status(text) { at('.wt-status').textContent = text },
+    crank(i, fn) { return handwheel(at('.wt-wheel'), i, fn) },
+    submit(id, pick) { c.answer(id,pick,questions[id].options[pick],id === 'bench' ? 'lab' : 'watch') }
   }
-  function mark(pin) {
-    if (pin.i === 3) return
-    marker.innerHTML = sketch(pin.i)
-    marker.hidden = false
-    marker.style.left = pin.x + '%'
-    marker.style.top = pin.y + '%'
-  }
-  if (mode === 'play') {
-    c.hint('Press Play and count frames, even when the same person appears more than once. Pause if you need extra time.')
-    guide('key','Start the tape','Count the frames that show a person in the hall. You can pause on any shot.')
-    let i = a.frame ?? 0, playing = false, timer
-    frame(i)
-    const pause = () => {
-      clearTimeout(timer)
-      playing = false
-      $('.wt-kit').classList.remove('wt-running')
-      $('.wt-state').textContent='STILL'
-      key.innerHTML=ic('play')+'<span>Play</span>'
-      a.frame = i
-      c.save()
-    }
-    const advance = () => {
-      if (!playing || c.signal.aborted) return
-      if (document.hidden || document.querySelector('dialog[open]')) return pause()
-      if (++i === 4) {
-        c.sfx('switch')
-        a.watched = true
-        c.save()
-        c.render()
-        return
-      }
-      frame(i)
-      c.sfx('shutter')
-      timer = setTimeout(advance, c.prefs.caption ? 5100 : 2450)
-    }
-    key.onclick = () => {
-      c.sfx(playing ? 'click' : 'tape')
-      if (playing) return pause()
-      playing = true
-      $('.wt-kit').classList.add('wt-running')
-      $('.wt-state').textContent='▶ PLAY'
-      key.innerHTML=ic('pause')+'<span>Pause</span>'
-      timer = setTimeout(advance, c.prefs.caption ? 5100 : 2450)
-    }
-    document.addEventListener('visibilitychange',()=>{ if (document.hidden && playing) pause() },{signal:c.signal})
-    c.signal.addEventListener('abort',()=>clearTimeout(timer), {once:true})
-    return
-  }
-
-  if (mode === 'count' || mode === 'trust') {
-    const trust = mode === 'trust'
-    c.hint(trust ? 'Choose your own confidence level before inspecting the bench. This choice earns no points.' : 'Count every appearance, including repeat sightings. Turn the dial or tap its numbers.')
-    guide('dial', trust ? 'Set your confidence' : 'Set the frame count', trust ? 'Choose Low, Medium or High, then press Rewind.' : 'Turn the dial or tap a number, then log your count.')
-    const knob = $('.wt-rotary'), stops = all('.wt-stop')
-    let value = -1
-    const set = i => {
-      if (value === i) return
-      value = i
-      const label = stops[i].textContent
-      stops.forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
-      knob.style.setProperty('--turn', (i-1)*70 + 'deg')
-      knob.setAttribute('aria-valuenow', i)
-      knob.setAttribute('aria-valuetext', label)
-      key.disabled = false
-      output.textContent = trust ? 'Ready to review' : 'Ready to log'
-      $('.wt-hold strong').textContent = label
-      c.sfx('tick')
-      guide('key', trust ? 'Back to the tape' : 'Lock your count', trust ? 'Rewind for a closer look at the bench.' : 'Log this value to keep it in your case notes.', '-confirm')
-    }
-    stops.forEach((el,i)=>el.onclick=e=>{
-      set(i)
-      if(e.detail===0) key.focus()
-    })
-    const spin = e => {
-      const b=knob.getBoundingClientRect(), dx=e.clientX-b.left-b.width/2, dy=e.clientY-b.top-b.height/2
-      if (Math.hypot(dx,dy)<6) return
-      set(Math.min(2,Math.max(0,1+Math.round(Math.atan2(dx,-dy)*180/Math.PI/70))))
-    }
-    knob.onpointerdown=e=>{knob.setPointerCapture(e.pointerId); spin(e)}
-    knob.onpointermove=e=>{if(knob.hasPointerCapture(e.pointerId)) spin(e)}
-    knob.onkeydown=e=>{
-      if(e.key==='Enter' && !key.disabled) return key.click()
-      if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)) return
-      e.preventDefault()
-      set(e.key==='Home' ? 0 : e.key==='End' ? 2 : Math.min(2,Math.max(0,value+(['ArrowLeft','ArrowDown'].includes(e.key)?-1:1))))
-    }
-    key.onclick = () => {
-      if (value<0) return
-      if (!trust) return answer('count',value)
-      c.s.confidence=confidence[value]
-      c.sfx('tape')
-      c.save()
-      c.render()
-    }
-    return
-  }
-
-
-  const position = e => {
-    const b=glass.getBoundingClientRect()
-    return { x:(e.clientX-b.left)*100/b.width, y:(e.clientY-b.top)*100/b.height }
-  }
-  // The camera is a two-dimensional control. Arrow keys give it a movable reticle.
-  function aim(onChoose) {
-    const field=$('.wt-field'), crosshair=$('.wt-field i')
-    let x=50,y=50
-    field.onclick = e => onChoose(e.detail ? position(e) : {x,y})
-    field.onkeydown = e => {
-      if (!e.key.startsWith('Arrow')) return
-      e.preventDefault()
-      const step=e.shiftKey?1:5
-      x=Math.min(98,Math.max(2,x+step*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))))
-      y=Math.min(98,Math.max(2,y+step*((e.key==='ArrowDown')-(e.key==='ArrowUp'))))
-      crosshair.hidden=false
-      crosshair.style.left=x+'%'
-      crosshair.style.top=y+'%'
-      field.setAttribute('aria-label',`Crosshair ${x} percent across, ${y} percent down. Press Enter to mark.`)
-    }
-    field.onpointermove=()=>{crosshair.hidden=true}
-  }
-  if (mode === 'place') {
-    describe(camera[0])
-    c.hint('Choose the object you remember, then tap its old location near the glass on the left. Use the arrow keys and Enter to place it with a keyboard. A gap in memory is a valid answer.')
-    guide('pieces','Rebuild the shot','Drag a piece onto the picture or select it and tap where you remember it.')
-    const pieces=all('.wt-piece')
-    let selected = -1, pin = null, drag = null
-    const place = ({x,y}) => {
-      if (selected < 0) return c.toast('Pick a piece first or report that you missed the change.')
-      pin={i:selected,x,y}
-      mark(pin)
-      c.sfx('pin')
-      key.disabled=false
-      output.textContent=file[selected]+' marked'
-      guide('key','Compare exposures','Press Compare to check your memory against the second shot.', '-compare')
-    }
-    const select = i => {
-      if(selected!==i) {
-        selected=i
-        pin=null
-        marker.hidden=true
-        key.disabled=true
-        pieces.forEach((piece,j)=>piece.setAttribute('aria-pressed',j===selected))
-        output.textContent='Tap the picture'
-        c.sfx('paper')
-      }
-    }
-    const compare = () => {
-      if (!pin) return
-      a.sealed=pin
-      c.sfx('slide')
-      c.save()
-      c.render()
-    }
-    pieces.forEach((piece,i)=>{
-      piece.onpointerdown = e => {
-        if (!e.isPrimary || e.button!==0) return
-        piece.setPointerCapture(e.pointerId)
-        drag={id:e.pointerId,x:e.clientX,y:e.clientY}
-        select(i)
-      }
-      piece.onpointermove = e => {
-        if (drag?.id!==e.pointerId) return
-        const {x,y}=position(e)
-        if (Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<6) return
-        const glyph=piece.querySelector('svg')
-        if (x>=0 && x<=100 && y>=0 && y<=100) {
-          glyph.style.transform=''
-          mark({i,x,y})
-        } else {
-          glyph.style.transform=`translate(${e.clientX-drag.x}px,${e.clientY-drag.y}px) scale(1.6)`
-          marker.hidden=true
-        }
-      }
-      const stop = e => {
-        if (drag?.id!==e.pointerId) return
-        const {x,y}=position(e)
-        piece.querySelector('svg').style.transform=''
-        if (e.type==='pointerup' && x>=0 && x<=100 && y>=0 && y<=100) place({x,y})
-        else if (pin) mark(pin)
-        else marker.hidden=true
-        drag=null
-      }
-      piece.onpointerup=stop
-      piece.onpointercancel=stop
-      piece.onclick=e=>{
-        select(i)
-        if(e.detail===0) $('.wt-field').focus()
-        if (!pin) guide('field','Mark the location','Tap the spot where you remember the object appearing.', '-spot')
-      }
-    })
-    aim(place)
-    $('.wt-pass').onclick=()=>{pin={i:3};compare()}
-    key.onclick=compare
-    return
-  }
-
-  if (mode === 'compare') {
-    const pin=a.sealed, slider=$('.wt-wipe')
-    c.hint('Slide the divider all the way left. Look near the lower edge of the glass partition, then log the change.')
-    guide('grip','Reveal frame two','Pull the divider all the way left, or press Home to jump to the start.')
-    describe(camera[0])
-    mark(pin)
-    const update = () => {
-      const pct=Number(slider.value)
-      glass.style.setProperty('--split',pct+'%')
-      slider.setAttribute('aria-valuetext', (100-pct)+' percent of frame two visible')
-      if (pct<=10 && key.disabled) {
-        c.sfx('found')
-        key.disabled=false
-        const accurate = pin.i===0 && pin.x>=8 && pin.x<=35 && pin.y>=41 && pin.y<=98
-        const message = accurate ? 'Position matched' : pin.i===0 ? 'Off target' : 'Check trolley'
-        output.textContent=message
-        $('.wt-sheet h1').textContent='A trolley appears'
-        $('.wt-sheet p').textContent = accurate ? 'Your mark lands on the trolley. The gap between frames hides how it got there.'
-          : pin.i===0 ? 'You remembered the trolley. It sits lower left, beside the glass. Your mark fell elsewhere.'
-          : 'A trolley now stands by the glass. Neither shot shows who moved it.'
-        glass.classList.add('wt-found')
-        describe(camera[1])
-        guide('key','Add the change','Log both your first impression and the recorded evidence.', '-submit')
-      }
-    }
-    slider.oninput=update
-    slider.onpointerdown=()=>c.sfx('slide')
-    key.onclick=()=>answer('shift',pin.i)
-    return
-  }
-
-  if (mode === 'inspect') {
-    c.hint('Wind the tape to shot 4. The bench sits just left of the open door. The item is about three quarters across the picture and halfway down. Tap it or use the arrow keys and Enter.')
-    const seek=$('.wt-seek'), [prev,next]=all('.wt-step')
-    let index=1
-    const seekTo = i => {
-      index=Math.min(3,Math.max(0,i))
-      seek.value=index+1
-      seek.setAttribute('aria-valuetext','Frame ' + (index+1))
-      prev.disabled = index===0
-      next.disabled = index===3
-      frame(index)
-      if (index===3) guide('bench','Freeze frame','Tap the object on the bench to enlarge it.', '-find')
-    }
-    seekTo(index)
-    guide('shuttle','Wind to shot four','Drag the tape handle right or use the right arrow to step through the frames.')
-    const wind = i => {c.sfx('shutter'); seekTo(i)}
-    seek.oninput=()=>wind(Number(seek.value)-1)
-    prev.onclick=()=>wind(index-1)
-    next.onclick=e=>{
-      wind(index+1)
-      if(e.detail===0 && index===3) $('.wt-field').focus()
-    }
-    aim(({x,y})=>{
-      if (index!==3) return c.toast('Wind to the fourth frame first.')
-      if (x<67 || x>84 || y<42 || y>68) return c.toast(x<67?'Look farther right, on the bench.':'Aim for the pale object on the seat.')
-      c.sfx('shutter')
-      a.zoom=true
-      c.save()
-      c.render()
-    })
-    return
-  }
-
-  describe('Five times enlargement of the object on the seat. ' + camera[3])
-  c.hint('Try a tracing and hold the image to lift it away. Which details can you support without opening the item?')
-  guide('stencils','Test each tracing','Tap a tracing to project its details onto the object. File the one the picture supports.')
-  const buttons=all('.wt-stencils button')
-  let active=-1
-  buttons.forEach((button,i)=>button.onclick=e=>{
-    active=i
-    buttons.forEach((item,j)=>item.setAttribute('aria-pressed',i===j))
-    $('.wt-trace').innerHTML=traces[i]
-    $('.wt-lift').disabled=false
-    $('.wt-state').textContent='HOLD FOR ORIGINAL'
-    key.disabled=false
-    if(e.detail===0) key.focus()
-    output.textContent='Tracing '+pad(i+1)
-    c.sfx('slide')
-    guide('key','Save your finding','Hold the picture to see the original. File the tracing you can support.', '-submit')
-  })
-  key.onclick=()=>{if(active>=0) answer('bench',active,'lab')}
+  if (mode === 'survey') survey(ui)
+  else if (mode === 'tally' || mode === 'sheet') contactSheet(ui)
+  else if (mode === 'pair' || mode === 'scan') comparator(ui)
+  else selector(ui)
 }
+
+function survey({c, d, at, guide, next, latch, pedal, number, status, crank}) {
+  let timer = 0
+  const stop = () => { clearTimeout(timer); timer = 0 }
+  c.signal.addEventListener('abort', stop, {once:true})
+  const finish = () => {
+    stop()
+    d.closed = true
+    next('shutter')
+  }
+  function show() {
+    const last = d.frame === 3
+    at('.wt-reels').style.setProperty('--offset', -100 * d.frame + '%')
+    at('.wt-track').parentElement.style.setProperty('--feed', -17.5 * d.frame + 'vw')
+    number(pad(d.frame+1)+' / 04')
+    status(c.prefs.caption ? camera[d.frame] : last ? 'End of roll. Close the gate to record your count.' : 'Turn the wheel or tap the film. Count each frame once.')
+    at('.wt-film').setAttribute('aria-label',camera[d.frame] + (last ? ' Return one frame.' : ' Advance one frame.'))
+    if (last) {
+      pedal('Reverse','back', () => wind(-1))
+      latch('Close gate','lock', finish)
+      guide('eject','.wt-latch','End of roll','Hold the count in mind. Close the gate to cover the film.')
+    } else {
+      pedal('Reverse','back', d.frame > 0 && !timer ? () => wind(-1) : null)
+      latch(timer ? 'Pause' : 'Run motor',timer ? 'pause' : 'play', toggle)
+    }
+  }
+  const wind = crank(d.frame, sign => {
+    stop()
+    const target = clamp(d.frame+sign,0,3)
+    if (target === d.frame) { show(); return false }
+    d.frame = target
+    c.sfx('tape')
+    c.save()
+    show()
+  })
+  function run() {
+    timer = setTimeout(() => {
+      if (c.signal.aborted) return
+      // Never run through unobserved exposures while the menu is open.
+      if (document.hidden || document.querySelector('dialog[open]')) { stop(); show(); return }
+      wind(1)
+      if (d.frame !== 3) { run(); show() }
+    }, 2850)
+  }
+  function toggle() {
+    c.sfx('switch')
+    if (timer) stop()
+    else run()
+    show()
+  }
+  const film = at('.wt-film')
+  let start, swipe
+  film.onpointerdown = e => {
+    if (e.button !== 0) return
+    start = e.clientX
+    swipe = false
+    film.setPointerCapture(e.pointerId)
+  }
+  film.onpointerup = e => {
+    if (Math.abs(e.clientX - start) > 34) {
+      swipe = true
+      wind(Math.sign(start - e.clientX))
+    }
+  }
+  film.onclick = e => { if (!swipe || !e.detail) wind(d.frame === 3 ? -1 : 1) }
+  show()
+  if (d.frame !== 3) guide('wind','.wt-wheel','Count sightings','Tap or turn the wheel to advance one frame. Keep count of the frames with a person.')
+}
+
+function contactSheet({c, d, mode, all, guide, next, latch, pedal, number, status, crank, submit}) {
+  const blank = mode === 'tally'
+  let cursor = blank ? d.pencil ?? 0 : d.inspected ?? -1
+  const prints = all('.wt-proof')
+  function select(i) {
+    cursor = i
+    if (blank) {
+      d.marks ^= 1 << i
+    }
+    c.sfx(blank ? 'pin' : 'paper')
+    show()
+  }
+  function show() {
+    if (blank) d.pencil = cursor
+    else d.inspected = cursor
+    c.save()
+    const marked = !!(d.marks & 1 << cursor)
+    const total = bits(d.marks)
+    for (const [i, print] of prints.entries()) {
+      const pressed = blank ? !!(d.marks & 1 << i) : i === cursor
+      print.classList.toggle('wt-cursor', i === cursor)
+      print.setAttribute('aria-pressed',String(pressed))
+      if (!blank) print.setAttribute('aria-label','Frame ' + (i+1) + '. ' + camera[i])
+    }
+    if (blank) {
+      number(pad(total))
+      status(`${total} marked. Tap a number to add or erase a mark.`)
+      pedal((marked ? 'Erase ' : 'Mark ') + pad(cursor+1),marked ? 'reset' : 'pin',() => select(cursor))
+      latch('File total','save',total >= 2 ? () => submit('count', total-2) : null)
+    } else {
+      number(cursor < 0 ? '––' : pad(cursor+1))
+      status(c.prefs.caption && cursor >= 0 ? camera[cursor] : 'Select a print to place it under the lens.')
+      latch('Enlarge','lens', cursor < 0 ? null : () => {
+        d.open = cursor
+        next('switch')
+      })
+    }
+  }
+  prints.forEach((el,i) => { el.onclick = () => select(i) })
+  crank(Math.max(0,cursor), sign => {
+    cursor = cursor < 0 ? (sign === 1 ? 0 : 3) : (cursor + sign + 4) % 4
+    c.sfx('tick')
+    show()
+  })
+  show()
+  guide(mode, '.wt-proof', blank ? 'On the covered film' : 'Choose an exposure',
+    blank ? 'Tap each number where you remember seeing a person. File the total when ready.' :
+      'Select a frame, then press Enlarge. Look for a change on the seat.')
+}
+
+// The physical plate follows the finger. An aborted drag returns to the
+// rack. Taps and keyboard activation insert the same plate directly.
+function transfer(el, receiver, insert) {
+  let start, moved = false
+  el.onpointerdown = e => {
+    if (e.button !== 0 || start) return
+    moved = false
+    start = {id:e.pointerId, x:e.clientX, y:e.clientY}
+    el.setPointerCapture(e.pointerId)
+  }
+  el.onpointermove = e => {
+    if (start?.id !== e.pointerId) return
+    const x = e.clientX-start.x, y = e.clientY-start.y
+    if (Math.hypot(x,y) < 7 && !moved) return
+    moved = true
+    el.classList.add('wt-lift')
+    el.style.translate = x+'px '+y+'px'
+  }
+  el.onpointerup = el.onlostpointercapture = el.onpointercancel = e => {
+    if (start?.id !== e.pointerId) return
+    const box = receiver.getBoundingClientRect()
+    start = null
+    el.classList.remove('wt-lift')
+    el.style.translate = ''
+    if (e.type === 'pointerup' && moved && e.clientX >= box.left && e.clientX <= box.right &&
+        e.clientY >= box.top && e.clientY <= box.bottom) insert()
+  }
+  el.onclick = e => { if (!e.detail || !moved) insert() }
+}
+
+function selector({c,d,mode,at,all,guide,next,latch,number,status,crank,submit}) {
+  const keys = all('[data-pick]')
+  const [lines, location, button, title, text] = {
+    recall: [questions.shift.options,'.wt-slides','Compare','Rebuild the scene','Tap a slide or drag it onto the glass. Compare records your choice before revealing frame two.'],
+    trust: [certainty,'.wt-rating','File rating','Before you check','Set how sure you are now. Your rating is unscored.'],
+    print: [questions.bench.options,'.wt-tags','File exhibit','Label the print','Tap a label or drag it onto the print. File only what is visible.']
+  }[mode]
+  let choice = -1
+  function commit() {
+    if (mode === 'print') return submit('bench',choice)
+    if (mode === 'trust') c.s.confidence = certainty[choice]
+    else d.memory = choice
+    next('slide')
+  }
+  function select(i, restoring = false) {
+    choice = i
+    d[mode] = i
+    keys.forEach((el,n) => el.setAttribute('aria-pressed',String(i === n)))
+    number(pad(i+1))
+    status(lines[i])
+    if (mode === 'recall') {
+      at('.wt-acetate').innerHTML = `<img src="${asset(plates[i])}" alt="" draggable="false">`
+    }
+    if (!restoring) {
+      c.save()
+      c.sfx(mode === 'recall' ? 'slide' : 'pin')
+    }
+    latch(button,mode === 'recall' ? 'swap' : 'check',commit)
+  }
+  keys.forEach((el,i) => {
+    if (mode === 'trust') el.onclick = () => select(i)
+    else transfer(el,at(mode === 'recall' ? '.wt-window' : '.wt-photo'), () => select(i))
+  })
+  crank(d[mode] ?? 0,sign => {
+    select(choice < 0 ? (sign > 0 ? 0 : keys.length-1) : (choice+sign+keys.length) % keys.length)
+  })
+  number('––')
+  status({
+    recall:'Fit a slide over frame 01, then compare it with frame 02.',
+    trust:'You’ll see your rating alongside the evidence after the replay.',
+    print:'Pick a label for your case file.'
+  }[mode])
+  latch(button,mode === 'recall' ? 'swap' : 'check')
+  if (Number.isInteger(d[mode]) && keys[d[mode]]) select(d[mode],true)
+  guide(mode,location,title,text)
+}
+
+// The two comparator panes crop precisely the same section of the negative.
+// Keeping the lenses in film coordinates makes the plate registration invariant
+// under phone rotation, desktop resizing and changes of optical power.
+const full = {x:0, y:0, w:1, h:1}
+const left = {x:.04, y:.28, w:.36, h:.72}
+const casters = [[.142,.886],[.22,.914],[.3,.79]]
+const packet = [[.754,.554]]
+
+function comparator({c,d,mode,at,all,guide,next,latch,pedal,number,status,crank,submit}) {
+  const twin = mode === 'pair'
+  const bounds = twin ? left : full
+  const targets = twin ? casters : d.open === 3 ? packet : []
+  const stage = at('.wt-optics')
+  const field = at('.wt-focus')
+  const planes = all('.wt-pane')
+  const caption = twin ? 'Sight on one wheel in the second frame.' : 'Drag the glass to focus. Release on the object.'
+  const last = d.optic?.mode === mode ? d.optic : null
+  let zoom = last?.zoom ?? (twin ? 1 : 2)
+  let x = twin ? .48 : .4, y = .46
+  let locked = false, misses = 0, id
+  const readout = () => {
+    stage.style.setProperty('--power',optics[zoom])
+    number('×' + optics[zoom])
+  }
+  function opticalMove(u,v) {
+    x = clamp(u,0,1)
+    y = clamp(v,0,1)
+    stage.style.setProperty('--u', x*100+'%')
+    stage.style.setProperty('--v', y*100+'%')
+    stage.style.setProperty('--film-x', -(bounds.x+x*bounds.w)*100+'%')
+    stage.style.setProperty('--film-y', -(bounds.y+y*bounds.h)*100+'%')
+  }
+  function look(e) {
+    const r = planes[0].getBoundingClientRect()
+    const side = twin && e.clientX > r.right ? 1 : 0
+    const p = planes[side].getBoundingClientRect()
+    opticalMove((e.clientX - p.left)/p.width,(e.clientY - p.top)/p.height)
+  }
+  function develop() {
+    if (!locked) return
+    if (twin) return submit('shift',d.memory)
+    d.printed = true
+    next('shutter')
+  }
+  function mark(restoring = false) {
+    if (locked) return
+    const cx = bounds.x + x * bounds.w, cy = bounds.y + y * bounds.h
+    const width = planes[0].getBoundingClientRect().width
+    const radius = Math.max(twin ? 16 : 24, 14 * 836 * bounds.w / Math.max(width,1))
+    const found = targets.find(([tx,ty]) => Math.hypot((tx-cx)*836,(ty-cy)*470) < radius)
+    if (found) {
+      locked = true
+      opticalMove((found[0] - bounds.x)/bounds.w,(found[1] - bounds.y)/bounds.h)
+      at('.wt-register').hidden = false
+      stage.classList.add('wt-locked')
+      if (!restoring) {
+        d.optic = {mode,zoom,x,y}
+        c.save()
+        c.sfx('lock')
+      }
+      status(twin ? 'A trolley appears. The camera missed how it got there.' : 'The bench detail is in focus. Take the print.')
+      latch(twin ? 'File match' : 'Take print',twin ? 'check' : 'camera',develop)
+      guide(mode + '-locked','.wt-latch',twin ? 'Wheel registered' : 'Focus locked',
+        twin ? 'File this match. Only your original choice counts.' : 'Take a print to examine the detail at six times its size.')
+    } else {
+      c.sfx('wrong')
+      ++misses
+      if (!targets.length) {
+        status('Nothing rests on the bench here. Try another frame.')
+        guide('other','.wt-pedal','Try a different exposure','Return to the contact sheet. Look at the bench when the door opens.')
+      } else {
+        status(twin ? 'Try the small wheels beneath the bottom shelf.' : 'Try the pale spot on the bench beside the open door.')
+        if (misses === 2) guide(mode+'-aim','.wt-spot','Guide the lens here',
+          twin ? 'Mark the bottom of one upright in the right image.' : 'Release the lens over the small pale object.')
+      }
+    }
+  }
+  // A precise fallback for keyboard and screen-reader play. It requires the
+  // same comparison or observation to be filed, without fine pointer control.
+  function nudge(direction) {
+    const [dx,dy] = direction
+    const s = 1 / (10 * optics[zoom])
+    opticalMove(x + dx*s, y + dy*s)
+  }
+  field.onpointerdown = e => {
+    if (locked || e.button !== 0 || id != null) return
+    id = e.pointerId
+    field.setPointerCapture(id)
+    look(e)
+  }
+  field.onpointermove = e => {
+    if (!locked && (e.pointerId === id || (id == null && e.pointerType === 'mouse'))) look(e)
+  }
+  field.onpointerup = e => {
+    if (locked || id !== e.pointerId) return
+    id = null
+    look(e)
+    mark()
+  }
+  field.onpointercancel = field.onlostpointercapture = () => { id = null }
+  // Keyboard activation supplies a synthetic click. Pointer marks happen on
+  // release, so ignore their subsequent compatibility clicks.
+  field.onclick = e => {
+    if (!e.detail) {
+      if (!locked && targets.length && c.prefs.caption) {
+        const [tx,ty] = targets[0]
+        opticalMove((tx-bounds.x)/bounds.w,(ty-bounds.y)/bounds.h)
+      }
+      mark()
+    }
+  }
+  field.onkeydown = e => {
+    const v = {ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1]}[e.key]
+    if (v && !locked) { e.preventDefault(); nudge(v) }
+  }
+  crank(zoom, sign => {
+    zoom = (zoom+sign+optics.length) % optics.length
+    d.optic = locked ? {mode,zoom,x,y} : {mode,zoom}
+    c.save()
+    readout()
+    c.sfx('tick')
+  })
+  if (!twin) pedal('All frames','back',() => {
+    d.inspected = d.open
+    delete d.open
+    delete d.optic
+    next('paper')
+  })
+  // Keep a guide anchor on the actual target, even as the viewport changes.
+  const target = targets[0]
+  if (target) {
+    const u = (target[0]-bounds.x)/bounds.w, v = (target[1]-bounds.y)/bounds.h
+    planes.at(-1).insertAdjacentHTML('beforeend',`<i class="wt-spot" style="left:${u*100}%;top:${v*100}%"></i>`)
+  }
+  readout()
+  opticalMove(x,y)
+  status(c.prefs.caption ? twin ? 'A trolley appears in the right image. Press Enter on the lens to register the wheel.' : camera[d.open] : caption)
+  latch(twin ? 'File match' : 'Take print',twin ? 'check' : 'camera')
+  if (last?.x != null && targets.length) {
+    opticalMove(last.x,last.y)
+    mark(true)
+    if (locked) return
+  }
+  guide(mode, twin ? '.wt-pane-1' : '.wt-scope',twin ? 'Two lenses, one position' : 'Find the detail',
+    twin ? 'Move either lens to compare the same spot. Release over a wheel on the right. Turn the dial to zoom.' :
+      'Tap or drag over the item on the bench. Turn the wheel to magnify. Use All frames to switch shots.')
+}
+

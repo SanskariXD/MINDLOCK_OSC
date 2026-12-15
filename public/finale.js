@@ -1,192 +1,243 @@
-import {questions,groups,points,score,maxScore,chapters} from './case.js'
+import {questions as q,groups,points,score,maxScore,chapters,people} from './case.js'
 import {ic,html,pad} from './ui.js'
-import {floatDust} from './cinema.js'
+import {model} from './model.js'
+import {motes} from './motes.js'
 
+const cast=['maya','julian','vance']
+const label=(time,title,line)=>`<header><small>${time} &nbsp; / &nbsp; St. Jude’s</small><h1>${title}</h1><p>${line}</p></header>`
+const head=k=>`<span class="rv-face cast-${k}"></span>`
+const archive=[
+ ['Gate receipt','19:02','Maya left the building. She heard about the bench later.', 'maya'],
+ ['Proof clipping','23:05','Julian’s initials sit beside the same interview counted twice.','14'],
+ ['Review brief','22:49','Vance warns Julian that a repeat could cost him his fellowship.','vance'],
+ ['Repair ticket','16:30','Mercer signed for B-4. He knew it would stay empty.','B-4'],
+ ['Card reader','23:14','Mercer’s pass entered twelve minutes before the safe opened.','julian'],
+ ['Safe register','23:26','A shared code opened the safe. Four people knew it.','402']
+]
 export function mount(c){
- const stage=c.s.page
- if(stage==='end')return ending(c)
- if(stage==='report')return report(c)
- if(stage==='verdict')return argument(c)
- if(stage==='red')return source(c)
- return release(c)
+ const show={verdict:theory,red:source,ethics:dispatch,end:ending,report:report}
+ show[c.s.page](c)
 }
-const witnesses=['maya','julian','vance']
-const peopleName=['Maya Lin','Julian Mercer','Eleanor Vance']
-const q=questions
-const slip=(id,heading,caption)=>`<div class="fn-intro"><div class="label">08:${id} &nbsp; / &nbsp; Review committee</div><h1>${heading}</h1><p>${caption}</p></div>`
-const primary=(text,icon='next',off=true)=>`<button class="action fn-submit" ${off?'disabled':''}>${ic(icon)}${text}</button>`
-function argument(c){
- const {root,s}=c
- const a=s.extras.casefile??={proof:[]}
- const memos=[
- ['01','A receipt','Maya left at 19:02. The porter later told her about the bench.'],
- ['02','Page 14','The duplicate appears in the proof. Julian kept a clipping.'],
- ['03','Review brief','Vance warned Julian his fellowship was at risk.'],
- ['04','Service ticket','Mercer signed the maintenance order for B-4.'],
- ['05','Card reader','Mercer returned at 23:14. The safe opened at 23:26.'],
- ['06','Safe register','Four staff members knew the shared code.']
- ]
- root.innerHTML=`<section class="fn-stage fn-case">
- <div class="fn-stack">
- ${slip(46,'Make your case','Pick the account you can defend. Attach one record for access and one for motive.')}
- <div class="fn-roll">${witnesses.map((k,i)=>`<button data-person="${i}" aria-pressed="${i===a.who}"><span style="background-image:url(./art/${k}.webp)"></span>${peopleName[i]}</button>`).join('')}</div>
- <div class="fn-claim" aria-live="polite">${q.verdict.options[a.who]||'Select a portrait to read the proposed account.'}</div>
- ${primary('File theory','pin')}
- </div>
- <div class="fn-exhibits"><p class="label">Exhibits &nbsp; / &nbsp; <span id="attached">${a.proof.length}</span> of 2 attached</p>
- ${memos.map(([n,h,t],i)=>`<button class="fn-exhibit" aria-pressed="${a.proof.includes(i)}" data-ex="${i}"><span>${n}</span><b>${h}</b>${t}</button>`).join('')}</div>
- </section>`
- const submit=root.querySelector('.fn-submit')
- function paint(){
-  root.querySelectorAll('[data-person]').forEach((b,i)=>b.setAttribute('aria-pressed',a.who===i))
-  root.querySelector('.fn-claim').textContent=q.verdict.options[a.who]||'Select a portrait to read the proposed account.'
-  root.querySelectorAll('[data-ex]').forEach((b,i)=>b.setAttribute('aria-pressed',a.proof.includes(i)))
-  root.querySelector('#attached').textContent=a.proof.length
-  submit.disabled=a.who==null||a.proof.length!==2
-  c.save()
- }
- function teach(){
-   if(a.who==null)c.guide('fn-pick','.fn-roll','Consider each account','Select a face to read the theory attached to it. You can switch before filing.')
-   else if(a.proof.length<2)c.guide('fn-ex','.fn-exhibit','Attach two exhibits','Select a record of access and a second record showing pressure to delay the review.')
-   else c.guide('fn-submit','.fn-submit','File the theory','Check the person and both records. Filing commits your first account.')
- }
- paint();teach()
- c.hint('The ticket and card reader bear on access. The message and the proof bear on motive. A shared code alone cannot place a particular person.')
- root.querySelectorAll('[data-person]').forEach((b,i)=>b.onclick=()=>{a.who=i;paint();c.sfx('paper');teach()})
- root.querySelectorAll('[data-ex]').forEach((b,i)=>b.onclick=()=>{
-  if(a.proof.includes(i))a.proof.splice(a.proof.indexOf(i),1)
-  else if(a.proof.length<2)a.proof.push(i)
-  else{c.toast('Remove one exhibit to attach another.');return}
-  paint();c.sfx('pin');teach()
+// A tap files the same piece as a completed drag. Do not count a cancelled
+// gesture as an answer or let the release click fire on the next object.
+function moveTo(el,drop,accept,c){
+ let start=null,block=false
+ el.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return
+  el.setPointerCapture(e.pointerId)
+  start=[e.clientX,e.clientY];block=false
  })
- submit.onclick=()=>{
-   if(submit.disabled)return
-   a.first??=a.who
-   c.save()
-   const access=a.proof.some(i=>[3,4].includes(i)),motive=a.proof.some(i=>[1,2].includes(i))
-   if(!access||!motive){
-    c.sfx('wrong')
-    c.toast(!access?'Which named record puts someone near the drive or its hiding place?':'What was at stake if the panel found the duplicate?')
-    return
-   }
-   if(a.who!==q.verdict.correct){
-    c.sfx('wrong')
-    c.toast(a.who===0?'The workstation was offline. Whose card was read at 23:14?':'A threat gives someone else a motive. Check the visitor named on those records.')
-    return
-   }
-   const exhibits=a.proof.map(i=>memos[i][1]).join(' + ')
-   c.answer('verdict',a.first,q.verdict.options[a.first]+'  (Final exhibits — '+exhibits+')','red')
+ el.onpointermove=e=>{
+  if(!start)return
+  let x=e.clientX-start[0],y=e.clientY-start[1]
+  if(Math.hypot(x,y)>8)block=true
+  if(block){
+   el.classList.add('rv-lift')
+   el.style.translate=x+'px '+y+'px'
+   drop.classList.add('rv-wait')
+  }
  }
+ function release(){
+  start=null;el.classList.remove('rv-lift');drop.classList.remove('rv-wait');el.style.translate=''
+ }
+ el.onpointercancel=release
+ el.onpointerup=e=>{
+  if(!start)return
+  release()
+  if(!block)return
+  let b=drop.getBoundingClientRect()
+  if(e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom)accept()
+  else c.toast('Drop it on the file, or tap to attach it.')
+ }
+ el.onclick=e=>{if(!block||!e.detail)accept();block=false}
+}
+function turntable(canvas,c){
+ let spin=model(canvas,c),y=-.26,x=.26,down,moved=false
+ if(!spin){canvas.classList.add('rv-fallback');return}
+ spin(y,x)
+ const surface=canvas.parentNode
+ surface.onpointerdown=e=>{
+  down=[e.clientX,e.clientY,y,x];moved=false
+  surface.setPointerCapture(e.pointerId)
+ }
+ surface.onpointermove=e=>{
+  if(!down)return
+  let dx=(e.clientX-down[0])/surface.offsetWidth,dy=(e.clientY-down[1])/surface.offsetHeight
+  if(Math.abs(dx)+Math.abs(dy)>.03)moved=true
+  y=down[2]+dx*4.8;x=Math.max(-1.26,Math.min(1.26,down[3]+dy*2.2))
+  spin(y,x)
+ }
+ surface.onpointerup=surface.onpointercancel=()=>{down=null}
+ surface.onclick=e=>{
+  if(moved&&e.detail)return
+  y=Math.round(y/Math.PI)*Math.PI+Math.PI;x=.15;spin(y,x);c.sfx('slide')
+ }
+}
+function theory(c){
+ const {s,root}=c, a=s.extras.review??={attached:[]}
+ root.innerHTML=`<section class="rv rv-theory">
+ <div class="rv-grid"><div class="rv-left">
+ ${label('08:46','Who needed time?','Pick an account. Attach one record of access and one that gives a reason to delay the review.')}
+ <div class="rv-roll">${cast.map((k,i)=>`<button data-person="${i}">${head(k)}${people[k].name}</button>`).join('')}</div>
+ <div class="rv-file">
+ <small>Case 402 &nbsp; / &nbsp; Working account</small>
+ <p class="rv-claim" aria-live="polite"></p><div class="rv-tags"></div>
+ <button class="rv-submit" disabled>File the account ${ic('pin')}</button></div></div>
+ <div class="rv-right"><div class="rv-inventory"><button class="rv-rotate" aria-label="Turn recovered drive"><canvas id="drive"></canvas></button><span><b>B-4</b>Drive recovered<br>Drag to turn</span></div>
+ <div class="rv-memos">${archive.map(([name,time,desc,art],i)=>`<button data-ex="${i}"><small>${time}</small>${cast.includes(art)?head(art):`<strong>${art}</strong>`}<b>${name}</b><span>${desc}</span></button>`).join('')}</div></div></div></section>`
+ const find=sel=>root.querySelector(sel)
+ const bag=find('.rv-file'),submit=find('.rv-submit')
+ turntable(find('#drive'),c)
+ const update=()=>{
+  root.querySelectorAll('[data-person]').forEach((b,i)=>b.setAttribute('aria-pressed',i===a.who))
+  root.querySelectorAll('[data-ex]').forEach((b,i)=>b.setAttribute('aria-pressed',a.attached.includes(i)))
+  find('.rv-claim').textContent=q.verdict.options[a.who]||'Select a portrait to examine the account.'
+  find('.rv-tags').innerHTML=a.attached.map(i=>`<button data-remove="${i}">${archive[i][0]} ${ic('close')}</button>`).join('')+ (a.attached.length<2?`<span>${2-a.attached.length} open clip${a.attached.length?'':'s'}</span>`:'')
+  root.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>attach(Number(b.dataset.remove)))
+  submit.disabled=a.who==null||a.attached.length!==2
+  c.save()
+  if(a.who==null)c.guide('rv-who','.rv-roll','Compare the accounts','Tap a portrait to read the proposed account. Change your mind freely until you file it.')
+  else if(a.attached.length<2)c.guide('rv-ex','.rv-memos','Choose two exhibits','Drag a record to the case file or tap to attach it. Tap it again to remove it.')
+  else c.guide('rv-save','.rv-submit','Challenge your theory','File when your exhibits explain both the visit and a motive. Your first filing counts.')
+ }
+ function attach(i){
+  if(a.attached.includes(i))a.attached=a.attached.filter(j=>j!==i)
+  else if(a.attached.length<2)a.attached.push(i)
+  else {c.toast('Unclip a record before replacing it.');return}
+  c.sfx('pin');update()
+ }
+ root.querySelectorAll('[data-person]').forEach((el,i)=>moveTo(el,bag,()=>{a.who=i;c.sfx('paper');update()},c))
+ root.querySelectorAll('[data-ex]').forEach((el,i)=>moveTo(el,bag,()=>attach(i),c))
+ submit.onclick=()=>{
+  if(submit.disabled)return
+  const access=a.attached.some(i=>i===3||i===4),motive=a.attached.some(i=>i===1||i===2)
+  a.first??=a.who
+  a.exhibits??=a.attached.map(i=>archive[i][0]).join(' + ')
+  c.save()
+  let error
+  if(a.who!==1)error=a.who===0?'The console was offline. Whose pass entered at 23:14?':'A supervisor’s warning could give someone else a motive. Who returned to 402?'
+  else if(!access)error='Which named record puts the visitor near the drive or its hiding place?'
+  else if(!motive)error='Access alone leaves a gap. What would an extra night buy the visitor?'
+  if(error){c.sfx('wrong');c.toast(error);return}
+  c.answer('verdict',a.first,q.verdict.options[a.first]+' ('+a.exhibits+')','red')
+ }
+ c.hint('Check the service ticket or reader for access. See whose work or funding was at stake in the duplicate count.')
+ update()
 }
 function source(c){
- const {root,s}=c
+ const {root,s}=c, x=s.extras.source??={at:0,read:0}
  const records=[
- ['Camera 04','23:14','A pale rectangle rests on the bench.','tape'],
- ['Gate interview','07:10','“The night porter said there was a red envelope on the bench.”','maya'],
- ['Appendix B','23:05','ID 17. Year 2. Please check the count.','lab'],
- ['Inventory','22:48','Black case with two rivets, one notched corner.','safeopen']]
- const a=s.extras.source??={pos:0,seen:[]}
- root.innerHTML=`<section class="fn-stage fn-source">
- <div>${slip(51,'A red envelope?','One detail has travelled through the file. Find the first source of the word “red”.')}
- <p class="fn-recall">Your original observation<br><strong>“${html(s.choices.bench)}”</strong></p>
- <div class="fn-wind"><button aria-label="Previous record">${ic('back')}</button><span class="label"></span><button aria-label="Next record">${ic('next')}</button></div>
- ${primary('Mark this source','pin')}</div>
- <figure class="fn-proof" aria-live="polite"></figure>
- </section>`
- const plate=root.querySelector('figure'),select=root.querySelector('.fn-submit')
- function display(){
-  const [title,time,line,img]=records[a.pos]
-  if(!a.seen.includes(a.pos))a.seen.push(a.pos)
-  c.save()
-  plate.innerHTML=`<div class="fn-plate ${img}" style="background-image:url(./art/${img}.webp)"></div><figcaption><span class="label">${title} &nbsp; / &nbsp; ${time}</span><p>${line}</p></figcaption>`
-  root.querySelector('.fn-wind span').textContent=pad(a.pos+1)+' / 04'
-  select.disabled=a.seen.length<4
-  if(!select.disabled)c.guide('fn-origin','.fn-submit','Return to the first source','Use the arrows to bring the original record back and mark it.')
- }
- root.querySelectorAll('.fn-wind button').forEach((b,i)=>b.onclick=()=>{a.pos=(a.pos+(i?1:3))%4;c.sfx('shutter');display()})
- select.onclick=()=>c.answer('red',a.pos,q.red.options[a.pos],'ethics')
- display()
- if(select.disabled)c.guide('fn-wind','.fn-wind','Leaf through the records','Read all four. Return to the one where the colour was first mentioned.')
- c.hint('The camera records brightness. Go back to the witness who attributed the colour to someone else.')
-}
-function release(c){
- const {root}=c
- const targets=[['Independent panel','Seal originals. Flag the duplicate. Restrict access.'],['Internal revision','Replace the table and send the revised copy alone.'],['Department circular','Attach the interviews and invite everyone to check them.']]
- root.innerHTML=`<section class="fn-stage fn-release"><div>
- ${slip(56,'Sign the handover','The drive contains confidential interviews. Your recommendation decides what the review panel receives.')}
- <div class="fn-pouches">${targets.map(([name,blurb],i)=>`<button data-dest="${i}" aria-pressed="false"><b>${name}</b><span>${blurb}</span></button>`).join('')}</div></div>
- <div class="fn-envelope"><span class="label">Case 402 &nbsp; / &nbsp; Restricted</span>
- <h2>Evidence transfer</h2><p>1 storage device · ML-17<br>1 query · Appendix B, p. 14</p>
- <div class="fn-stamp" aria-live="polite">Unsigned</div>
- <button class="action" disabled>${ic('lock')}Seal and send</button>
+  ['Camera 04','A pale rectangle on a bench.','23:14'],
+  ['Telephone statement','“The porter said there was a red envelope.”','07:10'],
+  ['Appendix B','“I only need one more night.”','23:05'],
+  ['Inventory ML-17','Two rivets and a cut corner.','22:48']
+ ]
+ root.innerHTML=`<section class="rv rv-source"><div class="rv-grid">
+ <div class="rv-left">${label('08:51','The red envelope','One detail has made it into the panel’s draft as fact. Find the first source of the word “red”.')}
+ <div class="rv-rack">${records.map(([name,,t],i)=>`<button data-source="${i}"><small>${t}</small>${name}<span></span></button>`).join('')}</div></div>
+ <div class="rv-preview"><figure></figure><div class="rv-wind"><button aria-label="Previous record">${ic('back')}</button><span></span><button aria-label="Next record">${ic('next')}</button></div>
+ <button class="rv-submit">Cite this source ${ic('pin')}</button></div>
  </div></section>`
- let dest
- const seal=root.querySelector('.fn-envelope button'),stamp=root.querySelector('.fn-stamp')
- const buttons=root.querySelectorAll('[data-dest]')
- buttons.forEach((el,i)=>el.onclick=()=>{
-   dest=i;buttons.forEach(b=>b.setAttribute('aria-pressed',el===b))
-   c.sfx('paper');stamp.textContent=targets[i][0];stamp.classList.add('inked')
-   seal.disabled=false;c.guide('fn-seal','.fn-envelope button','Seal your recommendation','Check the destination stamped on the packet before sending it.')
- })
- seal.onclick=()=>{
-  seal.disabled=true;c.sfx('stamp')
-  stamp.textContent='RECEIVED';stamp.classList.add('stamped')
-  buttons.forEach(b=>b.disabled=true)
-  const t=setTimeout(()=>c.answer('ethics',dest,q.ethics.options[dest],'end'),510)
-  c.signal.addEventListener('abort',()=>clearTimeout(t),{once:true})
+ const show=i=>{
+  x.at=(i+4)%4;x.read|=1<<x.at
+  const r=records[x.at]
+  root.querySelectorAll('[data-source]').forEach((el,j)=>{
+   el.setAttribute('aria-pressed',j===x.at)
+   el.lastElementChild.textContent=x.read&(1<<j)?'✓':''
+  })
+  root.querySelector('figure').innerHTML=`<div class="rv-image rv-img${x.at}">${[ '',head('maya'),'<b>II &nbsp; 017 &nbsp; 04:23<br>II &nbsp; 017 &nbsp; 04:23</b>','<img src="./assets/mbd/drive.svg" alt="Notched drive with two rivets">'][x.at]}</div><figcaption>${r[1]}</figcaption>`
+  root.querySelector('.rv-wind span').textContent=pad(x.at+1)+' / 04'
+  const submit=root.querySelector('.rv-submit');submit.disabled=x.read!==15
+  if(!submit.disabled)c.guide('rv-cite','.rv-submit','Identify the source','Use the arrows to return to the first record of the colour. File that record.')
+  c.save()
  }
- c.guide('fn-dest','.fn-pouches','Address the packet','Choose a handling instruction. Check who would see the interviews and whether the originals would survive.')
- c.hint('Preserve the original evidence for a check by someone outside the lab. Protect participants’ privacy.')
+ root.querySelectorAll('[data-source]').forEach((b,i)=>b.onclick=()=>{c.sfx('paper');show(i)})
+ root.querySelectorAll('.rv-wind button').forEach((b,i)=>b.onclick=()=>{c.sfx('shutter');show(x.at+(i?1:3))})
+ root.querySelector('.rv-submit').onclick=()=>c.answer('red',x.at,q.red.options[x.at],'ethics')
+ const f=root.querySelector('figure')
+ let start
+ f.onpointerdown=e=>{start=e.clientX;f.setPointerCapture(e.pointerId)}
+ f.onpointerup=e=>{if(Math.abs(e.clientX-start)>28){show(x.at+(e.clientX<start?1:3));c.sfx('slide')}}
+ show(x.at)
+ if(x.read!==15)c.guide('rv-rewind','.rv-wind','Compare all four records','Swipe the photograph or use the arrows. Check all four, then return to the one you want to cite.')
+ c.hint('The footage records brightness. Check who first spoke about colour, and how they learned it.')
 }
-
-function ending(c){
- const {root,s}=c
- const letters=[
-  'Your packet stays sealed. An independent reviewer confirms the repeated entry and pauses the fellowship decision.',
-  'The chair stops the replacement. Quietly rewriting the table would hide the error. A reviewer secures the originals.',
-  'The chair intercepts the circular before it can expose participants. The originals go into restricted review.'
+function dispatch(c){
+ const {root,s}=c,x=s.extras.packet??={}
+ const options=[
+  ['Independent review','Keep originals sealed. Flag the duplicate. Restrict access.'],
+  ['Internal revision','Replace the table quietly and send the corrected copy alone.'],
+  ['Department circular','Circulate the interviews so everyone can check them.']
  ]
- const cut=[
-  ['afterhours','08:59  /  Statement of Julian Mercer','“I heard the same voice twice.”','“Same laugh. Same pause before the word glass. Two participant numbers. My signature on both.”'],
-  ['hiding','23:26  /  Reconstruction','“I thought I could buy one night.”','“I erased the local folder. I took the backup from the safe and slid it behind the rolls in B-4. I knew it was out of service. I signed the ticket.”'],
-  ['dawn','09:00  /  The panel adjourns','The work survives.',letters[s.answers.ethics]+' Julian’s decision to hide the drive is investigated separately.']
- ]
- let n=s.extras.ending??0
- const next=()=>{if(n===2){s.extras.ending=0;c.go('report');return}
-  n++;s.extras.ending=n;c.save();show()}
- function show(){
-  const [image,time,heading,line]=cut[n]
-  root.innerHTML=`<section class="fn-cut fn-c${n}"><div class="fn-picture" style="background-image:url(./art/${image}.webp)"></div><div class="dust"></div>
-  <div class="fn-voice" aria-live="polite"><div class="label">${time}</div><h1>${heading}</h1><p>${line}</p><button class="action">${n===2?'Read the case report':'Continue'} ${ic('next')}</button></div></section>`
-  floatDust(root)
-  c.sfx(n===2?'resolve':'reveal')
-  root.querySelector('.fn-voice button').onclick=next
-  root.scrollTop=0
+ root.innerHTML=`<section class="rv rv-packet"><div class="rv-grid">
+ <div class="rv-left">${label('08:56','Who gets the file?','The drive holds confidential interviews. Choose an instruction and seal it in the handover.')}
+ <div class="rv-dest">${options.map(([name,line],i)=>`<button data-dest="${i}"><b>${name}</b>${line}</button>`).join('')}</div></div>
+ <div class="rv-package"><div class="rv-envelope"><span class="rv-address"></span><img class="rv-seal" alt="" src="./assets/title/seal.svg"></div>
+ <button class="rv-stamp" disabled>Seal handover</button></div></div></section>`
+ const envelope=root.querySelector('.rv-envelope'),stamp=root.querySelector('.rv-stamp')
+ const destination=i=>{
+  if(envelope.classList.contains('sealed'))return
+  x.to=i;c.save()
+  root.querySelectorAll('[data-dest]').forEach((el,j)=>el.setAttribute('aria-pressed',j===i))
+  root.querySelector('.rv-address').innerHTML=`<small>CASE 402 &nbsp; / &nbsp; SSD ML-17</small><b>${options[i][0]}</b>`
+  stamp.disabled=false
+  c.guide('rv-stamp','.rv-stamp','Seal the packet','Drag the stamp onto the envelope, or press it to seal your recommendation.')
  }
- show()
+ root.querySelectorAll('[data-dest]').forEach((el,i)=>moveTo(el,envelope,()=>{c.sfx('paper');destination(i)},c))
+ moveTo(stamp,envelope,()=>{
+  if(stamp.disabled)return
+  stamp.disabled=true;envelope.classList.add('sealed');c.sfx('stamp')
+  const timer=setTimeout(()=>c.answer('ethics',x.to,q.ethics.options[x.to],'end'),c.prefs.still?30:520)
+  c.signal.addEventListener('abort',()=>clearTimeout(timer),{once:true})
+ },c)
+ if(x.to==null){
+  root.querySelector('.rv-address').textContent='Awaiting instructions'
+  c.guide('rv-dest','.rv-dest','Address the file','Drag the instruction you choose to the envelope or tap to attach it. Consider who will see the raw interviews.')
+ }else destination(x.to)
+ c.hint('Preserve the originals for an independent examination. Limit access to identifiable interviews.')
+}
+function ending(c){
+ const {s,root}=c
+ const outcome=[
+  'Your packet stays sealed. An independent reviewer confirms the repeat and pauses the fellowship decision.',
+  'The chair stops the revision. Replacing the table would hide the error. The originals go to an independent reviewer.',
+  'The chair intercepts the circular before it exposes the participants. The originals go to a restricted review.'
+ ][s.answers.ethics]
+ const scenes=[
+  ['08:59','Julian Mercer','“The same laugh. The same pause before the word glass. Two participant numbers. My initials on both.”','Ask about the drive'],
+  ['08:59','One more night','“I erased the folder. Then I took the drive from the safe. I knew nobody would open B-4. I thought I could put it all back before nine.”','Deliver the statement'],
+  ['09:00','The panel adjourns',outcome+' The decision to conceal the drive gets a separate inquiry.','Read the case report']
+ ]
+ let n=s.extras.last??0
+ const row=scenes[n]
+ root.innerHTML=`<section class="rv rv-end rv-end${n}">
+ <canvas class="cl-motes"></canvas>
+ ${n===0?'<img class="rv-witness" src="./assets/cast/julian.webp" alt="Julian Mercer at the review">':n===1?'<button class="rv-rotate" aria-label="Examine recovered drive"><canvas id="drive"></canvas></button>':''}
+ <div class="rv-speaker">${label(...row)}<button class="rv-next">${row[3]} ${ic('next')}</button></div>
+ </section>`
+ if(n===1)turntable(root.querySelector('#drive'),c)
+ if(!c.prefs.still)motes(root.querySelector('.cl-motes'),c.signal)
+ c.sfx(n===2?'resolve':'reveal')
+ root.querySelector('.rv-next').onclick=()=>{
+  s.extras.last=(n+1)%3;c.go(n===2?'report':'end')
+ }
 }
 function report(c){
  const {root,s}=c
  const total=score(s.answers)
- const result=(id)=>points(id,s.answers[id])
- const first=Object.keys(s.answers).find(id=>result(id)<40)
- root.innerHTML=`<div class="fn-stage fn-report">
- <div class="fn-last"><span class="label">Case 01 &nbsp; / &nbsp; Drive recovered</span>
- <h1>Investigation<br>complete</h1>
- <p>${first?'Review your first decision about <strong>'+q[first].concept.toLowerCase()+'</strong> with your team. Which clue would change your answer?':'You earned full credit on every decision. Which fact would you still want independently verified?'} </p>
- <div class="fn-controls">
- <button class="action" data-act="${s.posted?'ranks':'submit'}">${ic('trophy')}${s.posted?'Leaderboard':'Post score'}</button>
- <button class="ghost" data-act="download">${ic('save')}Save report</button>
- <button data-act="journal">Review concepts</button>
- <button id="fn-replay">Replay ending</button><button data-act="home">Title screen</button>
- </div></div>
- <div class="fn-results">
- <p class="label">St. Jude’s &nbsp; / &nbsp; Record of findings</p>
- <div class="fn-total">${total}<small> / ${maxScore}</small></div>
- ${groups.map((group,i)=>{
-  const pts=group.reduce((a,k)=>a+result(k),0)
-  return `<div class="fn-result"><span>${pad(i+1)}</span> ${chapters[i][0]}<b>${pts} / ${group.length*40}</b><i style="width:${pts/(group.length*40)*100}%;animation-delay:${i*.09}s"></i></div>`
- }).join('')}
- <p class="fn-resultNote">${s.posted?'Posted as '+html(s.posted):'25 first decisions · Sharing your score is optional.'}</p></div></div>`
- root.querySelector('#fn-replay').onclick=()=>c.go('end')
+ const first=Object.keys(s.answers).find(id=>points(id,s.answers[id])<40)
+ root.innerHTML=`<section class="rv rv-report"><div class="rv-grid">
+ <div class="rv-left">${label('09:02','Case closed',first?'Return to your decision about '+q[first].concept.toLowerCase()+'. Which clue would change your answer?':'The drive is back. Which part of the statement still needs an independent check?')}
+ <nav><button class="rv-next" data-act="${s.posted?'ranks':'submit'}">${ic('trophy')} ${s.posted?'Leaderboard':'Post score'}</button>
+ <button data-act="download">${ic('save')} Save report</button>
+ <button data-act="journal">${ic('book')} Review concepts</button>
+ <button id="rv-replay">${ic('play')} Replay ending</button><button data-act="home">${ic('back')} Title screen</button></nav>
+ </div>
+ <div class="rv-file rv-results">
+ <small>Research panel &nbsp; / &nbsp; Record of findings</small>
+ <div class="rv-total">${total}<span> / ${maxScore}</span></div>
+ ${groups.map((g,i)=>`<div class="rv-line"><small>${pad(i+1)}</small>${chapters[i][0]}<b>${g.reduce((n,id)=>n+points(id,s.answers[id]),0)} / ${g.length*40}</b></div>`).join('')}
+ <p>${s.posted?'Posted as '+html(s.posted):'25 first decisions. Sharing your score is optional.'}</p>
+ <img src="./assets/title/seal.svg" alt=""></div></div></section>`
+ root.querySelector('#rv-replay').onclick=()=>c.go('end')
 }

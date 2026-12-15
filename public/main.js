@@ -29,12 +29,13 @@ const answered=k=>Object.hasOwn(s.answers,k)
 const act=(key,text,style='action',icon='')=>`<button class="${style}" data-act="${key}">${icon?ic(icon):''}${text}</button>`
 function hud(){
  const i=chapterOf(s.page)
- return `<header class="topbar">${iconButton('settings','Game menu','menu')}<div>
- <span class="label">Act ${pad(i+1)}</span><span class="actTitle">${chapters[i][0]}</span></div>
- <nav><div class="count"><strong>${score(s.answers)}</strong> / ${maxScore}</div>
- ${act('journal','<span>Notebook</span>','','book').replace('<button','<button aria-label="Notebook"')}
- ${s.lesson||['end','report'].includes(s.page)?'':act('hint','<span>Guide</span>','','hint').replace('<button','<button aria-label="Guide"')}
- ${tools(prefs)}</nav></header>`
+ const help=(!s.lesson&&!['end','report'].includes(s.page))
+ return `<header class="topbar" aria-label="Investigation tools">
+ <div class="hudMeta"><span class="label">Act ${pad(i+1)}</span><span class="actTitle">${chapters[i][0]}</span><div class="count"><strong>${score(s.answers)}</strong> / ${maxScore}</div></div>
+ <nav>${iconButton('journal','Notebook','book')}
+ ${help?iconButton('hint','Guide','hint'):''}
+ ${iconButton('sound',prefs.sound?'Mute sound':'Enable sound',prefs.sound?'sound':'mute')}
+ ${iconButton('settings','Game menu','menu')}</nav></header>`
 }
 function updateTools(){
  for(const name of ['sound','full']){
@@ -45,12 +46,33 @@ function updateTools(){
   button.innerHTML=ic(name==='sound'?prefs.sound?'sound':'mute':document.fullscreenElement?'exit':'full')
  }
 }
+function beginCase(){
+ const cover=game.querySelector('.cl-cover')
+ if(!cover||cover.inert)return
+ const launch=()=>{home=false;render()}
+ close()
+ s=fresh();save()
+ sfx('pin')
+ if(prefs.still)return launch()
+ cover.inert=true
+ cover.classList.add('cl-push')
+ const delay=setTimeout(launch,660)
+ controller.signal.addEventListener('abort',()=>clearTimeout(delay),{once:true})
+}
 function go(page){s.page=page;save();render()}
 function answer(id,pick,text,next){
  if(!commitChoice(s,id,pick,text,next))return
  save()
  sfx(points(id,pick)===40?'found':'paper')
- render()
+ // Freeze the player's actual composition, including wheel positions, the
+ // selected photograph and the person's response, under the field note.
+ const stage=$('#stage')
+ controller.abort()
+ pointers=null
+ stage.inert=true
+ stage.querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=true)
+ game.querySelector('.topbar').outerHTML=hud()
+ lesson(game,id)
 }
 function sample(id){
  const ok=playSample(id)
@@ -79,7 +101,11 @@ function render(){
  hint=''
  const same=lastPage===view;lastPage=view
  pointers=coach(root,speech,s,prefs,save,signal)
- if(id)lesson(root,id)
+ if(id){
+  root.classList.add('db-restore')
+  root.style.setProperty('--paper-bg',`url(./assets/${['source/wall.png','room/felt.webp','room/bath.webp','source/registry.png','room/cork.webp','room/cork.webp','title/empty.webp'][chapterOf(page)]})`)
+  lesson(game,id)
+ }
  else{
   const c={root,s,prefs,go,save,render,answered,answer,note:id=>{recordNote(s,id);save()},sfx,toast,
     sample,journal,guide:pointers.guide,hint:t=>hint=t,signal}
@@ -90,37 +116,26 @@ function render(){
  if(document.activeElement===document.body)root.focus({preventScroll:true})
  if(!local)toast('Browser storage unavailable. Keep this tab open to continue.')
 }
-const subject={maya:'maya',vance:'vance',julian:'julian',askM:'maya',askV:'vance',askJ:'julian',verdict:'julian',red:'maya',ethics:'dawn',recover:'archive'}
-const prints={
- print:['labnotes',0],terminal:['labnotes',1],drawer:['labnotes',2],safe:['labnotes',3],
- cue:['archiveprints',0],key:['archiveprints',1],tag:['archiveprints',2],recover:['archiveprints',3],
- link0:['boardprints',0],link1:['boardprints',1],link2:['labnotes',0],order:['boardprints',2],counter:['labnotes',1],ethics:['boardprints',3]
-}
 const actions={
  count:'Reconstruct the scene',shift:'Check the bench',bench:'Enter Room 402',cue:'Open the index',key:'Trace the ticket',
- tag:'Read the statements',link0:'Investigate the safe',link1:'Look for a motive',link2:'Rebuild the timeline',
- order:'Test another account',counter:'Request a search',recover:'Enter the archive',verdict:'Check the final detail',red:'Prepare the handover',ethics:'Open the final statement'
+ tag:'Read the statements',link0:'Check the safe register',link1:'Look for a motive',link2:'Rebuild the timeline',
+ order:'Test another account',counter:'Request a search',recover:'Open the cabinet',verdict:'Check the final detail',red:'Prepare the handover',ethics:'Open the final statement'
 }
-const shotFor=id=>prints[id]?.[0]||subject[id]||['tape','lab','archive','desk','board','board','entry'][groups.findIndex(g=>g.includes(id))]
 function lesson(root,id){
- const q=questions[id],pick=s.answers[id],pts=points(id,pick),shot=shotFor(id)
- const face=['maya','vance','julian'].includes(shot),why=q.pitfalls[pick]
+ const q=questions[id],pick=s.answers[id],pts=points(id,pick)
+ const why=q.pitfalls[pick]
  const extra=id==='cue'&&s.word?'Your first association was “'+html(s.word)+'”.':id==='bench'&&s.confidence?'Your confidence before the replay was '+html(s.confidence.toLowerCase())+'.':''
- const detail=prints[id]
- const frame=detail?['0 0','100% 0','0 100%','100% 100%'][detail[1]]:''
- const filmPos=id==='shift'?'100% 0':id==='bench'?'100% 100%':'0 0'
  const next=s.lesson.next
- const nav=actions[id]||({lab:'Back to the lab',archive:'Follow reel 17',voices:'Check another account',talk:s.page==='voices'?'Begin the interviews':'Question another witness',links:'Connect the evidence'})[next]||'Continue'
- const mood=id.startsWith('ask')?(pts===40?'100%':'50%'):'0%'
- root.innerHTML=`<section class="debrief" style="--exhibit:url(./art/${shot}.webp)">
- <div class="dbPhoto ${detail?'dbPrint':face?'dbFace':shot==='tape'?'dbFilm':''}" style="--frame:${frame||filmPos};--mood:${mood}"></div><div class="dbCopy">
- <div class="dbRow"><span class="label">Field note &nbsp; ${pad(Object.keys(s.answers).length)}</span><span>+${pts} / 40</span></div>
- <h1>${q.concept}</h1>
- ${why?`<p class="dbError">${why}</p>`:''}<p>${q.why}</p>
- ${extra?`<p class="dbExtra">${extra}</p>`:''}
+ const nav=actions[id]||({lab:'Back to the desk',archive:'Enter the darkroom',voices:'Check another account',talk:s.page==='voices'?'Begin the interviews':'Question another witness',links:'Connect the evidence'})[next]||'Continue'
+ root.insertAdjacentHTML('beforeend',`<section class="debrief" aria-labelledby="dbTitle" tabindex="-1"><article class="dbCopy">
+ <div class="dbRow"><span class="label">Field note ${pad(Object.keys(s.answers).length)}</span><span>+${pts} / 40</span></div>
+ <h1 id="dbTitle">${q.concept}</h1>
+ ${why?`<p class="dbError">${why}</p>`:''}
+ <p>${q.why}</p>${extra?`<p class="dbExtra">${extra}</p>`:''}
  <details><summary>Go deeper</summary><p>${q.deep}</p></details>
  ${act('after',nav,'action','next')}
- </div></section>`
+ </article></section>`)
+ root.querySelector('.debrief').focus({preventScroll:true})
 }
 function close(){overlay.close();modal=''}
 function shell(title,body,style=''){
@@ -133,6 +148,8 @@ function settings(){
  modal='settings'
  const pref=(k,t)=>`<label class="toggleLine">${t}<input type="checkbox" data-pref="${k}" ${prefs[k]?'checked':''}></label>`
  shell(home?'Settings':'Game menu',`
+ ${home?'':`<div class="panel-context"><span>${chapters[chapterOf(s.page)][0]}</span><b>${score(s.answers)} / ${maxScore}</b></div>`}
+ ${document.fullscreenEnabled?act('full','Full screen','quiet','full'):''}
  ${pref('sound','Music and sound')+pref('caption','Describe sounds and footage')+pref('guides','Show tutorial pointers')+pref('still','Reduce motion')}
  <p class="sub">Use Guide to repeat a pointer. Choose it again for a hint. Press N for your notebook and Esc to close a page. Each first decision counts for up to 40 points.</p>
  <div class="panelButtons">${act('close',home?'Back':'Resume')}${!home?act('home','Title screen','ghost'):''}${act('references','Reading list','ghost')}</div>`)
@@ -141,7 +158,7 @@ function journal(tab='evidence'){
  modal='journal'
  const section=(k,t)=>`<button data-act="tab-${k}" aria-pressed="${tab===k}">${t}</button>`
  shell('Field notebook',`<nav class="panelTabs">${section('evidence','Evidence')+section('lessons','Concepts')+section('notes','My notes')}</nav>
- ${entries(s,prints,tab)}`,'journal')
+ ${entries(s,tab)}`,'journal')
 }
 function download(){
  saveText('MINDLOCK-report.txt',['MINDLOCK  /  The Vanished Monograph','Case report     '+score(s.answers)+' / '+maxScore,'',
@@ -192,6 +209,7 @@ document.addEventListener('submit',async e=>{
  }finally{busy=false}
 })
 function showHint(){
+ if(s.lesson)return
  if(!pointers?.visible()&&pointers?.replay())return
  if(hint){modal='hint';shell('Next move','<p>'+html(hint)+'</p>')}
 }
@@ -219,14 +237,14 @@ document.addEventListener('click',e=>{
  const a=b.dataset.act||b.dataset.do
  if(a!=='sound'&&prefs.sound)enable(true)
  switch(a){
-  case 'full':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Full screen unavailable'));break
+  case 'full':if(overlay.open)close();(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Full screen unavailable'));break
   case 'sound':settingsChange('sound',!prefs.sound);break
   case 'settings':settings();break
   case 'references':
     modal='references';shell('Reading list','<p>The institute and its records are fictional. These exercises explore psychology concepts and cannot assess an individual.</p>'+sources.map(([title,url])=>`<p><a href="${url}" target="_blank" rel="noopener">${html(title)} ↗</a></p>`).join(''));break
   case 'restart':modal='restart';shell('Start over?','<p>This replaces the case and private notes on this device. Posted scores stay on the leaderboard.</p><div class="panelButtons">'+act('start','New investigation')+act('close','Cancel','ghost')+'</div>');break
-  case 'start':s=fresh();save();close();home=false;render();break
-  case 'resume':home=false;render();break
+  case 'start':beginCase();break
+  case 'resume':sfx('paper');home=false;render();break
   case 'home':close();home=true;save();render();break
   case 'hint':showHint();break
   case 'after':if(advance(s)){save();sfx('paper');render()}break
@@ -250,3 +268,5 @@ document.addEventListener('keydown',e=>{
  }
 })
 render()
+
+

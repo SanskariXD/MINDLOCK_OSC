@@ -1,10 +1,11 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {ids, notes, questions, score, validate} from '../public/case.js'
+import {ids, notes, people, questions, score, validate} from '../public/case.js'
 import {fresh, storageKey, recordNote, commitChoice, advance} from '../public/progress.js'
 import {clips, enable, playSample} from '../public/sound.js'
 import {coach} from '../public/guide.js'
 import {mount as lab} from '../public/lab.js'
+import {mount as interview} from '../public/interview.js'
 
 const reload = state => JSON.parse(JSON.stringify(state))
 const correct = id => questions[id].correct
@@ -58,7 +59,7 @@ function investigate(choose) {
 }
 
 test('new investigations isolate notes, scene state and tutorial history from prior saves', () => {
-  assert.equal(storageKey, 'mindlock:402:v2')
+  assert.equal(storageKey, 'mindlock:402:v3')
   const s = fresh()
   assert.equal(s.page,'intro')
   const baseline = reload(s)
@@ -214,17 +215,89 @@ test('muted investigators can compare accessible pitch traces and use the same a
   assert.deepEqual(s.lesson,{id:'safe',next:'lab'})
 })
 
-test('the pointer describes its target, preserves normal actions and cleans up on scene exit', t => {
+// Exercise the scene's own button callbacks in reduced-motion mode. The browser
+// playthrough checks SVG sources, image decoding, seat changes and playback.
+test('all 18 interview paths retain the opening question through repairs, reloads and wrong exhibits', () => {
+  const element = () => Object.assign(new EventTarget(), {
+    classList:{add(){},remove(){},toggle(){}}, style:{}, dataset:{},
+    setAttribute(k,v){this[k]=v}, querySelector(){return {}}
+  })
+  for (const [who,person] of Object.entries(people)) {
+    for (const [pick,reply] of person.replies.entries()) {
+      for (const followUp of [0,1]) {
+        let s = fresh(), root, exhibits, controller
+        s.page = 'talk'
+        s.extras.interview = {seated:who,answers:{}}
+        function render() {
+          controller?.abort()
+          controller = new AbortController()
+          const nodes = {}
+          exhibits = Object.fromEntries(Object.keys(people).map(id => {
+            const button = element()
+            button.dataset.present = id
+            return [id,button]
+          }))
+          root = {
+            querySelector:sel => nodes[sel] ??= element(),
+            querySelectorAll:sel => sel==='.iv-evidence' ? Object.values(exhibits) : []
+          }
+          const line = root.querySelector('.iv-speech span')
+          line.parentNode = root.querySelector('.iv-speech')
+          // Replacing a spoken line with hidden word spans clears visible text.
+          Object.defineProperty(line,'innerHTML',{set(){this.textContent=''}})
+          interview({
+            root,s,signal:controller.signal,prefs:{still:true},render,
+            guide(){},hint(){},sfx(){},save(){},answered:id=>Object.hasOwn(s.answers,id),
+            answer:(...args)=>commitChoice(s,...args)
+          })
+        }
+        const ask = i => root.querySelector('[data-say="'+i+'"]').onclick()
+        render()
+        ask(pick)
+        s = reload(s)
+        render()
+        const speech = root.querySelector('.iv-speech span')
+        assert.equal(speech.textContent,reply,who+' gave a different answer on reload')
+        root.querySelector('.iv-recorder').onclick()
+        assert.equal(speech.textContent,reply,'Pausing must keep a complete transcript readable')
+        root.querySelector('.iv-recorder').onclick()
+        ask(followUp)
+        // A witness may ask for a new question, offer detail, or go straight
+        // to the exhibits. Follow the available repair or probe when needed.
+        if (root.innerHTML.includes('data-step="stop"')) ask(0)
+        if (root.innerHTML.includes('data-step="probe"')) ask(0)
+        assert.match(root.innerHTML,/data-step="show"/)
+        exhibits[who==='maya'?'julian':'maya'].onclick()
+        assert.match(root.innerHTML,/data-step="show"/)
+        assert.equal(s.lesson,undefined)
+        exhibits[who].onclick()
+        assert.match(root.innerHTML,/data-step="record"/)
+        root.querySelector('.iv-submit').onclick()
+        assert.equal(s.answers[person.q],pick)
+        assert.deepEqual(s.lesson,{id:person.q,next:'talk'})
+        controller.abort()
+      }
+    }
+  }
+})
+
+test('the tutorial follows its target, preserves normal actions and cleans up on scene exit', t => {
   const controller = new AbortController()
-  const viewport = {innerWidth:390,innerHeight:844,requestAnimationFrame:()=>1,cancelAnimationFrame(){}}
+  let draw
+  const viewport = {
+    innerWidth:390,innerHeight:844,
+    requestAnimationFrame(fn){draw=fn;return 1},
+    cancelAnimationFrame(){draw=undefined}
+  }
   for (const [k,v] of Object.entries(viewport)) {
     const old = globalThis[k]
     t.after(()=>{if(old===undefined)delete globalThis[k];else globalThis[k]=old})
     globalThis[k]=v
   }
+  let rect = {left:130,right:260,top:610,bottom:680}
   const target = {
     isConnected:true, 'aria-describedby':'existing-help',
-    getBoundingClientRect:()=>({left:130,right:260,top:610,bottom:680}),
+    getBoundingClientRect:()=>rect,
     getAttribute(k){return this[k]}, setAttribute(k,v){this[k]=v}, removeAttribute(k){delete this[k]}
   }
   const root = Object.assign(new EventTarget(),{
@@ -247,13 +320,28 @@ test('the pointer describes its target, preserves normal actions and cleans up o
   assert.match(host.innerHTML,/Press Enter to compare/)
   assert.equal(target['aria-describedby'],'existing-help coachLine')
   assert.ok(parseFloat(sheet.style.top) + sheet.offsetHeight < target.getBoundingClientRect().top)
+  // A moving control can leave the camera briefly and then return at the top.
+  rect = {left:8,right:86,top:-130,bottom:-60}
+  draw()
+  assert.equal(pointer.visible(),false)
+  rect = {left:8,right:86,top:90,bottom:160}
+  draw()
+  assert.equal(pointer.visible(),true)
+  assert.ok(parseFloat(sheet.style.top) > rect.bottom)
+  assert.ok(parseFloat(sheet.style.left) >= 0)
+  assert.ok(parseFloat(sheet.style.left) + sheet.offsetWidth <= innerWidth)
   assert.equal(root.dispatchEvent(new Event('click',{cancelable:true})),true)
   assert.equal(pointer.visible(),false)
   assert.equal(s.guided.wind,true)
   assert.equal(saved,1)
   assert.equal(target['aria-describedby'],'existing-help')
+  target.disabled=true
+  assert.equal(pointer.replay(),false)
+  assert.equal(draw,undefined)
+  target.disabled=false
   assert.equal(pointer.replay(),true)
   controller.abort()
+  assert.equal(draw,undefined)
   assert.equal(target['aria-describedby'],'existing-help')
   assert.equal(pointer.replay(),false)
   assert.equal(pointer.visible(),false)

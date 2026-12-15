@@ -2,15 +2,15 @@
 
 An illustrated browser investigation for psychology workshops. Set at the fictional St. Jude’s Research Institute in Bengaluru, the case asks students to recover a missing backup before a review panel meets.
 
-![Room 402](public/art/cover.webp)
+![MINDLOCK](public/assets/title/wordmark.svg)
 
 ## Play
 
-[Play on Vercel](https://mindlock-osc.vercel.app/). Select **Begin investigation** to start. Controls appear beside the objects you need. Use Guide or H to recall a pointer, then use Guide again for a hint. Tutorial pointers, captions, reduced motion and audio are available in Settings.
+[Play on Vercel](https://mindlock-osc.vercel.app/). Select **Open the case**, remove the review notice, check the pass and match it to a film strip by room and time. Controls appear beside the objects you need. Use Guide or H to recall a pointer, then use Guide again for a hint. Tutorial pointers, captions, reduced motion and audio are available in Settings.
 
 Use Tab and Enter for buttons, arrow keys for sliders, N for the field notebook and Escape for the menu. Touch players can swipe through the room or use its controls. The lens can be dragged, tapped on the document or advanced with Enter. Link evidence and arrange slips by dragging or selecting two endpoints. Expand a notebook photograph to inspect it. The Concepts tab records first decisions and explanations.
 
-The redesign uses a separate local save named `mindlock:402:v2`. It leaves prior saves alone. Posted workshop records use the existing API, scoring scale and storage.
+This edition uses a separate local save named `mindlock:402:v3`. It leaves prior saves alone. Posted workshop records use the existing API, scoring scale and storage.
 
 ## Run locally
 
@@ -23,6 +23,15 @@ npm run dev -- --port 5173
 ```
 
 Visit http://localhost:5173. The local scoreboard is ephemeral. The build copies the static game into `dist`. Static-only hosting supports the investigation and private report but requires the included API for shared scores.
+
+## Drive geometry
+
+The recovery desk and final hearing use the same solid ML-17 model. The checked-in mesh runs with WebGL 2 or a software 3D renderer. To regenerate the mesh after a geometry change, compile the C++17 tool from the root of the repository.
+
+```sh
+g++ -std=c++17 -O2 scripts/native/drive.cpp -o /tmp/mindlock-drive
+/tmp/mindlock-drive > public/assets/mbd/mesh.js
+```
 
 ## Browser checks
 
@@ -43,6 +52,7 @@ The API recomputes points, checks answer ranges and deduplicates submissions by 
 - `public/sound.js` synthesises the soundscape and evidence clips. No microphone, audio download or model service is needed.
 - `server/` provides score validation, private storage and organizer authorization.
 - `tests/` checks both ends of the scoring range, dialogue paths, retry behavior, privacy and storage contention.
-- [Workshop guide](docs/WORKSHOP.md) covers facilitation and learning objectives. [Art notes](docs/ART.md) record the illustration briefs and type licences.
+- [Workshop guide](docs/WORKSHOP.md) covers facilitation and learning objectives. [Art notes](docs/ART.md) record the six image sources, masking, inpainting, new witness sprites and type licences.
 
 The case, characters and institute are fictional. Use the game for teaching and discussion. No score supports a clinical conclusion.
+

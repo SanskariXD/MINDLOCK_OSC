@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200" fill="none">
+  <defs>
+    <linearGradient id="alloy" x1="0" x2=".7" y1="0" y2="1">
+      <stop stop-color="#715234"/><stop offset=".12" stop-color="#c5a46b"/><stop offset=".23" stop-color="#ffe69e"/><stop offset=".54" stop-color="#312010"/><stop offset=".73" stop-color="#a38140"/><stop offset=".88" stop-color="#ffe394"/><stop offset="1" stop-color="#563921"/>
+    </linearGradient>
+    <radialGradient id="glass" r=".56">
+      <stop offset=".72" stop-color="#d3f8ff" stop-opacity="0"/>
+      <stop offset=".9" stop-color="#162732" stop-opacity=".44"/>
+      <stop offset=".98" stop-color="#0e181a" stop-opacity=".78"/>
+    </radialGradient>
+    <linearGradient id="flare" x1=".4" x2=".8" y1="0" y2="1">
+      <stop stop-color="#ccfbff" stop-opacity=".32"/><stop offset=".2" stop-color="#fff" stop-opacity=".06"/><stop offset=".4" stop-color="#fff" stop-opacity=".2"/><stop offset=".78" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <circle r="98" stroke="#170f05" stroke-width="4"/>
+  <circle r="92" stroke="url(#alloy)" stroke-width="12" fill="url(#glass)"/>
+  <circle r="96" stroke="#240d04" stroke-width="2.6" stroke-dasharray="1 3" opacity=".8"/>
+  <circle r="86" stroke="#0b0d07" stroke-width="5"/>
+  <circle r="86" stroke="url(#alloy)" stroke-width="2"/>
+  <circle r="80" stroke="#faf0d6" opacity=".76" stroke-dasharray="1 5.28" stroke-width="5"/>
+  <circle r="78" stroke="#fff1cd" stroke-dasharray="1 29.63" stroke-width="9"/>
+  <path d="M-79-22 A82 82 0 0 1 64-52 Q-24-34-63 52 A82 82 0 0 1-79-22" fill="url(#flare)"/>
+  <path d="M-62-47A78 78 0 0 1 20-75" stroke="#fff" stroke-width="1.5" opacity=".6"/>
+  <path d="M-78 0H-43M0-78V-43M43 0H78M0 43V78" stroke="#131513" stroke-width="2"/>
+  <path d="M-78 0H-43M0-78V-43M43 0H78M0 43V78" stroke="#fff" stroke-width=".6"/>
+  <path d="M-38-10V-24H-24M24-24H38V-10M38 10V24H24M-24 24H-38V10" stroke="#fc5a2e" stroke-width="2.2"/>
+</svg>

@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash,randomUUID} from 'node:crypto'
-import {readFile} from 'node:fs/promises'
+import {readFile,readdir} from 'node:fs/promises'
+import {sep} from 'node:path'
 import {questions,groups,ids,validate,points,score,maxScore,chapterOf,chapters,people} from '../public/case.js'
 import {handle,makeRow,resultList} from '../server/standings.js'
 import {volatileStore,bucketStore} from '../server/storage.js'
@@ -77,10 +78,50 @@ test('private blob writer retries a simultaneous create and stale read without d
  await Promise.all(batch.map(r=>store.add(r)))
  await store.add(batch[1]);assert.equal((await store.list()).length,4)
 })
-test('packaged art, fonts and licenses are present',async()=>{
- for(const name of ['archive','afterhours','archiveprints','board','boardprints','cover','desk','hiding','labnotes','dawn','entry','folders','inside','julian','lab','maya','recorder','safeopen','tape','vance']){
-  const file=await readFile('public/art/'+name+'.webp')
-  assert.equal(file.toString('ascii',8,12),'WEBP');assert.ok(file.length>50000)
+test('the four original PNGs and two WebP conversions match their reference checksums',async()=>{
+ const digests={
+  'questioning.png':'3fc8777670526bdcdd26ec391d85567b7199d123154fc9b6bd041732670147fe',
+  'darkroom.webp':'197e3775f9487be6970b70173273e3315e870ba36f70f4b98b315ee7bedd2f57',
+  'wall.png':'e111b6e76e861040ed290e025ac56c12a8874973e1eb25c325b0d5046aabf6b0',
+  'strings.webp':'b3577b0d99a2a7090de9dce6987d21929c716d646906b4641a88088282694ed2',
+  'registry.png':'3d8f0592ca6f867722dfb88937febd64dece2a762437aa767722c88e5c2f000d',
+  'tabletop.png':'c4bedc1ad4d9536c2289260753debc2f9c230a24552cd05a09aca78797e64460'
  }
- for(const name of ['dm-sans','dm-mono','montserrat','lora'])assert.match(await readFile('public/type/'+name+'-LICENSE.txt','utf8'),/OPEN FONT LICENSE/i)
+ for(const [name,digest] of Object.entries(digests)){
+  const bytes=await readFile('public/assets/source/'+name)
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),digest,name)
+ }
+})
+test('the camera reel, set textures and separate witness images are intact WebP files',async()=>{
+ const textures=(await readdir('public/assets',{recursive:true})).filter(f=>f.endsWith('.webp')).map(path=>path.split(sep).join('/'))
+ for(const name of ['title/empty','room/bath','room/cork','room/felt','cast/julian','cast/vance']){
+  assert.ok(textures.includes(name+'.webp'),'Missing texture '+name)
+ }
+ for(const path of ['art/tape.webp',...textures.map(name=>'assets/'+name)]){
+  const file=await readFile('public/'+path)
+  assert.equal(file.toString('ascii',0,4),'RIFF',path)
+  assert.equal(file.readUInt32LE(4)+8,file.length,'Truncated file '+path)
+  assert.equal(file.toString('ascii',8,12),'WEBP',path)
+  const codec=file.toString('ascii',12,16)
+  assert.match(codec,/^VP8[ LX]$/,path)
+  // The seated actors are laid over the interview room. An opaque export
+  // would hide the table and lamp behind a rectangular background.
+  if(path.startsWith('assets/cast/')){
+   const alpha=codec==='VP8X' ? file[20]&0x10 : codec==='VP8L' && file[24]&0x10
+   assert.ok(alpha,'Missing transparent channel in '+path)
+  }
+ }
+})
+test('each typeface is packaged locally with an open font license',async()=>{
+ const files=await readdir('public/type')
+ for(const family of ['dm-sans','dm-mono','montserrat','lora']){
+  const fonts=files.filter(name=>name.toLowerCase().startsWith(family.replace('-','')+'_')&&name.endsWith('.woff'))
+  assert.ok(fonts.length,family)
+  for(const name of fonts){
+   const data=await readFile('public/type/'+name)
+   assert.equal(data.toString('ascii',0,4),'wOFF',name)
+   assert.equal(data.readUInt32BE(8),data.length,name)
+  }
+  assert.match(await readFile('public/type/'+family+'-LICENSE.txt','utf8'),/OPEN FONT LICENSE/i)
+ }
 })

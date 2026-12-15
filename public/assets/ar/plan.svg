@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 514" fill="none" stroke="#4a1726" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+ <title>Thermal incubator B-4, section and open door</title>
+ <defs>
+  <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(34)">
+   <path d="M1 0V8" stroke-width="1.3"/>
+  </pattern>
+  <pattern id="vent" width="11" height="8" patternUnits="userSpaceOnUse">
+   <path d="M4 4H9" stroke-width="3"/>
+  </pattern>
+  <g id="shelf">
+   <path d="M286 0H472V5H286Z" fill="#e5a694"/>
+   <path d="M288 0L328 -19H471L472 0Z" fill="#e9a08c"/>
+   <path d="M293 -2H470M304 -7H470M319 -13H470M340 -18L310 0M357 -18L334 0M374 -18L359 0M391 -18L384 0M408 -18L409 0M425 -18L434 0M442 -18L460 0" stroke-width="1"/>
+   <path d="M296 6L310 13H318V6M453 6V12H465V6"/>
+  </g>
+  <g id="hinge">
+   <path d="M505 0H528L549 -12V15L528 27H505Z" fill="#d78f82"/>
+   <rect x="522" y="-2" width="9" height="32" fill="#e8a993"/>
+   <path d="M523 5H531M523 20H531M511 6H516M511 17H516M537 0L541 -3M537 11L541 8"/>
+  </g>
+ </defs>
+ <g opacity=".6" stroke-width="1">
+  <path d="M226 451H514M222 459H470M258 469H500M138 263H222M169 263V289M130 283H220M143 260V286"/>
+  <path d="M271 54V12M516 54V12M269 25H515M276 20L266 30M512 30L522 20M250 63H215M250 443H215M229 59V445M224 69L234 59M224 446L234 436"/>
+  <path d="M560 83H687M557 54H710M669 120V23M681 119V36M693 107V61"/>
+ </g>
+ <path fill="#d4897a" stroke-width="3" d="M256 65H514V440H256Z"/>
+ <path fill="url(#hatch)" d="M256 65H514L537 50H284Z"/>
+ <path d="M272 117H498V371H272Z" fill="#efab92"/>
+ <path d="M282 127H484V359H282Z" fill="#bf756f"/>
+ <path d="M283 128L328 147H472L484 128M328 147V328L282 359M471 147V328L483 359M328 328H471"/>
+ <path d="M282 128L327 147V328L282 359Z" fill="url(#hatch)" opacity=".65"/>
+ <path d="M268 76H358V108H268Z" fill="#edb499"/>
+ <path d="M276 82H350V102H276Z" fill="url(#vent)"/>
+ <path d="M401 75H494V107H401Z" fill="#e9a893"/>
+ <circle cx="420" cy="91" r="10"/><circle cx="420" cy="91" r="7"/>
+ <path d="M420 91L426 84M440 82H484V100H440Z"/>
+ <path d="M446 91H453M458 91H465M470 91H477" stroke-width="3"/>
+ <use href="#shelf" y="196"/><use href="#shelf" y="266"/><use href="#shelf" y="331"/>
+ <path fill="#f3b899" d="M269 384H497V426H269Z"/>
+ <path d="M278 396H304C312 396 312 417 320 417S328 392 336 392S344 417 352 417S360 392 368 392S376 417 384 417S392 392 400 392S408 417 416 417S424 392 432 392S440 417 448 417S456 396 464 396H488" stroke-width="4"/>
+ <path d="M274 441V453H307V441M461 441V453H495V441" fill="url(#hatch)"/>
+ <path d="M490 415C538 410 476 487 540 479S584 441 607 432" stroke-width="4"/>
+ <path d="M605 424L628 414 638 429 613 440ZM631 417L644 411M636 425L650 419"/>
+ <path d="M529 90L644 43 662 69V394L547 437 529 425Z" stroke-width="3" fill="#d98e7e"/>
+ <path d="M529 90L547 107 661 68M547 107V437" stroke-width="3"/>
+ <path d="M559 119L650 87V381L559 415Z" fill="#f0af96"/>
+ <path d="M569 128L641 103V370L569 397Z" fill="url(#hatch)"/>
+ <path d="M582 150L629 134V349L582 366Z" fill="#dea08a"/>
+ <path d="M636 214L646 209V278L636 283Z"/>
+ <use href="#hinge" y="133"/><use href="#hinge" y="368"/>
+ <g stroke="#891f28" stroke-width="2.6">
+  <path d="M183 116H251L343 191M191 394H239L325 408M691 231H618"/>
+  <circle cx="348" cy="195" r="7"/>
+  <circle cx="331" cy="409" r="7"/>
+  <circle cx="610" cy="231" r="7"/>
+ </g>
+</svg>

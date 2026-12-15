@@ -60,7 +60,9 @@ export function coach(root,host,s,prefs,save,signal){
    const gaps=[y-area.top-h,H-bottom-h,x-w,W-right-w]
    let side=gaps.indexOf(Math.max(...gaps))
    // Prefer short, vertical pointers on phones.
-   if((W<630||id==='iv-register'||id==='fn-pick'||id==='ar-lens') && Math.max(...gaps.slice(0,2))>28)side=gaps[0]>gaps[1]?0:1
+   if((W<630||id==='iv-ask'||id==='iv-show'||id==='iv-register'||id==='fn-pick'||id==='ar-lens') && Math.max(...gaps.slice(0,2))>28)side=gaps[0]>gaps[1]?0:1
+   if(id.startsWith('brief-') && W/H<.81 && gaps[1]>16)side=1
+   if(id==='brief-3' && gaps[2]>48)side=2
    let d=clamp(gaps[side]-14,29,56)
    let sx=clamp(midX-w/2,10,W-w-10),sy=clamp(midY-h/2,area.top+4,H-h-10)
    const len=d/2
@@ -77,6 +79,14 @@ export function coach(root,host,s,prefs,save,signal){
     ay=side?sy-len-3:sy+h+len+3
     ax=midX
    }
+   // Keep the opening dispatch and the suspect's face readable while the
+   // player is still looking at the tutorial.
+   if(id.startsWith('brief-') && side===2 && H>500){
+    sy=H-h-12
+    sx=Math.max(10,x-w-68)
+    ay=Math.min(sy+h*.4,bottom-10)
+    if(sy>ay+10){sy=H-h-15;ax=midX;ay=(bottom+sy)/2;side=1;d=Math.min(56,Math.max(25,sy-bottom-16));sx=clamp(midX-w/2,10,W-w-10)}
+   }
    sheet.style.left=clamp(sx,7,W-w-7)+'px'
    sheet.style.top=clamp(sy,area.top+3,H-h-6)+'px'
    Object.assign(arrow.style,{left:ax+'px',top:ay+'px',width:d+'px',transform:'translate(-50%,-50%) rotate('+[90,-90,0,180][side]+'deg)'})
@@ -90,6 +100,9 @@ export function coach(root,host,s,prefs,save,signal){
  return {guide(...args){
    end()
    last=args
-   if(!signal.aborted)showTimer=setTimeout(()=>show(false),330)
+   if(!signal.aborted)showTimer=setTimeout(()=>show(false),args[0].startsWith('brief-')?850:410)
  },replay:()=>show(true),dismiss:end,visible:()=>!host.hidden}
 }
+
+
+

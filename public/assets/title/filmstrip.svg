@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 158">
+<defs><pattern width="22" height="139" patternUnits="userSpaceOnUse" id="slots"><rect rx="2" x="4" y="5" width="13" height="9" fill="white"/></pattern><mask id="cut"><rect width="440" height="158" fill="#fff"/><path fill="#000" d="M9 21h135v114H9zm144 0h135v114H153zm144 0h135v114H297z"/><rect width="440" height="158" fill="url(#slots)" style="filter:brightness(0)"/></mask></defs>
+<path d="M0 0H440V158H0Z" fill="#26150e" mask="url(#cut)"/>
+<g font-size="8" font-family="monospace" fill="#ffcf7e"><text x="12" y="19">A</text><text x="156" y="19">B</text><text x="300" y="19">C</text></g></svg>

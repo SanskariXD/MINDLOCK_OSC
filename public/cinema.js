@@ -1,55 +1,114 @@
 import {ic} from './ui.js'
-// A two-line, tightly set piece of original display lettering. The O counter
-// is cut into a keyhole and marked with the same pencil as the wall behind it.
-const masthead=`<svg viewBox="0 0 502 229" fill="currentColor" aria-hidden="true">
-<g fill-rule="evenodd">
-<path d="M2 111V4h61l19 45 19-45h60v107h-45V61l-23 50H70L47 61v50ZM169 4h49v107h-49zM226 111V4h49l46 52V4h45v107h-47l-48-54v54ZM374 4h64c40 0 62 19 62 53s-22 54-62 54h-64zm48 34v39h13q17 0 17-20 0-19-17-19z"/>
-<path d="M2 119h49v72h40v35H2zM163 117c-41 0-67 20-67 56s26 55 67 55 67-19 67-55-26-56-67-56zM145 162a18 18 0 1 1 28 15l6 22h-32l6-22q-8-5-8-15Z"/>
-<path d="M362 166h-48q-2-16-16-16-18 0-18 23t18 23q14 0 16-16h48q-4 48-64 48c-42 0-67-20-67-55 0-36 25-56 67-56q60 0 64 49ZM367 119h47v36l31-36h55l-46 50 48 57h-59l-29-38v38h-47z"/>
-</g>
-<g class="red-pencil" fill="none" stroke="#f73520" stroke-linecap="round"><path pathLength="1" stroke-width="5.7" d="M181 108c-67-3-113 67-80 104 33 40 140 7 137-52-1-42-54-61-101-39-41 20-54 60-37 80"/><path pathLength="1" stroke-width="2.4" d="M196 107c-94-12-139 95-78 119 50 19 128-23 115-77-6-27-37-40-65-35"/></g></svg>`
+import {motes} from './motes.js'
 
-export function opening(root,s,prefs,signal){
- const again=s?.page==='report'
- const row=(doit,text)=>`<button data-act="${doit}">${text}</button>`
- root.innerHTML=`<div class="poster"><div class="posterWorld"><div class="posterRoom"></div><div class="beam"></div><div class="backView"></div></div><div class="posterShade"></div>
- <div class="dust" aria-hidden="true"></div>
- <header><div class="bureau"><img alt="" src="./mark.svg"><div>ST. JUDE’S<small>Research Institute</small></div></div><nav>${tools(prefs)}</nav></header>
- <section class="titleType"><h1 aria-label="Mindlock">${masthead}</h1><div class="serial">The Vanished Monograph</div>
- <div class="titleNav">${row(s?'resume':'start',s?again?'Case report':'Continue':'Begin investigation')}${s?row('restart','New investigation'):''}${row('ranks','Leaderboard')}${row('settings','Settings')}</div>
- </section>
- <footer><span>Case № 01</span><span class="posterCredit">A psychology<br>mystery</span></footer></div>`
- floatDust(root)
- if(!prefs.still){
-  let world=root.querySelector('.posterWorld')
-  root.addEventListener('pointermove',e=>{
-    if(e.pointerType==='touch')return
-    const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5
-    world.style.setProperty('--dx',x*15+'px')
-    world.style.setProperty('--dy',y*10+'px')
-  },{signal})
- }
-}
 export const iconButton=(action,name,icon)=>`<button data-act="${action}" aria-label="${name}" title="${name}">${ic(icon)}</button>`
 export function tools(prefs){
- return iconButton('sound',prefs.sound?'Mute sound':'Enable sound',prefs.sound?'sound':'mute')+(document.fullscreenEnabled?iconButton('full','Toggle full screen',document.fullscreenElement?'exit':'full'):'')
+ return iconButton('sound',prefs.sound?'Mute sound':'Enable sound',prefs.sound?'sound':'mute')+
+ (document.fullscreenEnabled?iconButton('full','Toggle full screen',document.fullscreenElement?'exit':'full'):'')
 }
-export function floatDust(root){
- root.querySelector('.dust').innerHTML=Array.from({length:55},()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;--size:${1+Math.random()*3}px;animation-delay:-${Math.random()*21}s;animation-duration:${6+Math.random()*18}s"></i>`).join('')
+export function opening(root,s,prefs,signal){
+ const action=s?'resume':'start'
+ const caption=s?s.page==='report'?'Read case<br>report':'Continue<br>the case':'Open the<br>case'
+ root.innerHTML=`<section class="cl-cover">
+ <div class="cl-photograph" aria-hidden="true">
+ <div class="cl-source"></div><div class="cl-observer"></div>
+ </div><canvas class="cl-motes" aria-hidden="true"></canvas>
+ <div class="cl-seal">ST. JUDE’S<small>Research Institute</small></div>
+ <h1><button tabindex="-1" data-act="${action}" aria-label="Mindlock"><img src="./assets/title/wordmark.svg" alt="MINDLOCK"></button></h1>
+ <nav class="titleNav"><button data-act="${action}">${caption}</button></nav>
+ <nav class="cl-tools">${tools(prefs)}${iconButton('ranks','Leaderboard','trophy')}${iconButton('settings','Settings','gear')}
+ ${s?iconButton('restart','New investigation','reset'):''}</nav>
+ </section>`
+ const d=root.firstElementChild
+ if(!prefs.still)motes(d.querySelector('canvas'),signal)
+ // Keep the actor on its own plane. The matte follows the original jacket
+ // silhouette so that its texture, shadows and rim light stay registered.
+ d.addEventListener('pointermove',e=>{
+   if(e.pointerType!=='mouse'||prefs.still)return
+   const x=e.clientX/d.offsetWidth-.5,y=e.clientY/d.offsetHeight-.5
+   d.style.setProperty('--tilt',x*7+'px')
+   d.style.setProperty('--shift',y*4+'px')
+ })
+ d.onclick=e=>{if(!e.target.closest('button,nav'))d.querySelector('.titleNav button').click()}
 }
+const steps=[
+ ['proof','Take down the review notice','Drag the page free of the red pin or tap it. Read the deadline.'],
+ ['keycard','Pull the room pass','Move the black and cream pass off the wall to reveal the film.'],
+ ['film','Match the recording','Compare the room and time on the pass with all three strips. Take the matching film.'],
+ ['start','Load the viewer','Take the film to the viewer. You can tap the slot to insert it.']
+]
 export function intro(c){
- const {root,s}=c
- root.innerHTML=`<section class="overture">
- <div class="rain" aria-hidden="true"></div>
- <div class="openingLetter">
- <span class="label">06:42 &nbsp; / &nbsp; St. Jude’s Research Institute</span>
- <h1>Room 402</h1>
- <p>Someone erased four years of research overnight. The safe is locked, but the only backup is gone.</p>
- <p>The panel meets at nine. Find the drive and account for the missing work before anyone names a suspect.</p>
- <p class="briefLast">The night porter saved four frames from the corridor camera.</p>
- <button class="action" id="reelStart">Run the footage ${ic('play')}</button>
- </div></section>`
- c.sfx('start')
- c.hint('Start with the corridor recording. The footage only lasts a few seconds.')
- root.querySelector('#reelStart').onclick=()=>{c.sfx('tape');c.go('watch')}
+ const {s,root,signal}=c
+ const x=s.extras.brief??={step:0}
+ const label=steps[x.step]
+ const strips=[['204','23:14'],['402','21:14'],['402','23:14']]
+ const strip=i=>`<span class="cl-exposures"><i></i><i></i><i></i></span><img src="./assets/title/filmstrip.svg" alt=""><span class="cl-sleeve">Room ${strips[i][0]} &nbsp; ${strips[i][1]}</span>`
+ const props=[
+   `<span class="cl-small">St. Jude’s • 06:42</span><b>Review<br>postponed?</b><span>At 09:00 the panel will ask for a study that no longer exists on our server.</span><em>Find the backup.</em>`,
+   `<span class="cl-small">Research wing</span><b>402</b><span>Room access<br>recorded at 23:14</span><i></i>`,
+   strip(2)
+ ]
+ root.innerHTML=`<section class="cl-intro cl-step${x.step}">
+ <div class="cl-scene"></div><canvas class="cl-motes" aria-hidden="true"></canvas>
+ <div class="cl-dispatch"><span>06:42 &nbsp; / &nbsp; CASE 402</span><h1>The vanished <br>monograph</h1><p>${[
+ 'The institute’s research file was erased overnight. The only backup is gone from the safe.',
+ 'The review starts at nine. Without the original data the panel can’t check the findings.',
+ 'The pass was used in Room 402 at 23:14. Three strips were filed together. Which one belongs in the viewer?',
+ 'Track the visitor, find the drive and decide what you can stand behind at the review.'
+ ][x.step]}</p></div>
+ <div class="cl-props">${x.step===2?[0,1].map(i=>`<button class="cl-object cl-film cl-decoy cl-film${i}" data-decoy="${i}">${strip(i)}</button>`).join(''):''}${props.map((p,i)=>`<button class="cl-object cl-${steps[i][0]} ${i<x.step?'cl-taken':''}" data-board="${steps[i][0]}" aria-label="${i===2?'Room 402, 23:14':steps[i][1]}" ${i!==x.step?'disabled':''}>${p}</button>`).reverse().join('')}
+ ${x.step===3?'':`<span class="cl-tack"></span>`}</div>
+ ${x.step===3?`<button id="reelStart"><span>Insert film</span><i></i>CAMERA 04</button>`:''}
+ </section>`
+ if(!c.prefs.still)motes(root.querySelector('canvas'),signal)
+ const selector=x.step===3?'#reelStart':'[data-board="'+label[0]+'"]'
+ c.guide('brief-'+x.step,x.step===2?'.cl-props':selector,label[1],label[2])
+ c.hint(label[2])
+ const pick=()=>{if(signal.aborted)return
+  if(x.step===3){
+   const section=root.querySelector('.cl-intro')
+   if(section.inert)return
+   c.sfx('tape')
+   if(c.prefs.still)return c.go('watch')
+   section.classList.add('cl-feeding')
+   section.inert=true
+   const t=setTimeout(()=>c.go('watch'),420)
+   signal.addEventListener('abort',()=>clearTimeout(t),{once:true})
+   return
+  }
+  c.sfx(x.step===0?'paper':'pin')
+  x.step++;c.save();c.render()
+ }
+ for(const el of root.querySelectorAll('.cl-decoy')){
+  el.onclick=()=>{
+   c.sfx('wrong')
+   const wrong=el.dataset.decoy==='0'?'Right time, wrong door. That camera covers 204.':'Right door, two hours too early. The pass was used at 23:14.'
+   c.toast(wrong)
+   el.classList.add('cl-rejected');el.disabled=true
+  }
+ }
+ root.querySelector(selector).onclick=pick
+ const item=x.step===3?root.querySelector('.cl-film'):root.querySelector(selector)
+ if(x.step===3){item.disabled=false;item.setAttribute('aria-label','Load negative into viewer');item.onclick=pick}
+ let down
+ item.onpointerdown=e=>{
+   if(e.button!==0)return
+   down=[e.clientX,e.clientY]
+   item.setPointerCapture(e.pointerId)
+ }
+ item.onpointermove=e=>{
+   if(!down)return
+   item.style.translate=(e.clientX-down[0])+'px '+(e.clientY-down[1])+'px'
+   item.classList.add('cl-lift')
+ }
+ item.onpointercancel=()=>{down=null;item.style.translate='';item.classList.remove('cl-lift')}
+ item.onpointerup=e=>{
+   if(!down)return
+   let moved=Math.hypot(e.clientX-down[0],e.clientY-down[1])>10
+   item.onpointercancel()
+   if(moved&&x.step===3){const b=root.querySelector('#reelStart').getBoundingClientRect();if(e.clientY<b.top-25||e.clientX<b.left||e.clientX>b.right){e.preventDefault();c.toast('Drop the strip into the viewer slot.');item.onclick=null;setTimeout(()=>{item.onclick=pick},90);return}}
+  if(moved)pick()
+ }
 }
+
+

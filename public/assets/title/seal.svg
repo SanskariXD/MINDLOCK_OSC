@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><path id="a" d="M15 62A45 45 0 1 1 105 62"/><path id="b" d="M9 61A51 51 0 0 0 111 61"/></defs>
+<g fill="none" stroke="#8e2a19" stroke-width="2"><circle cx="60" cy="60" r="58"/><circle cx="60" cy="60" r="55"/><circle cx="60" cy="60" r="39" stroke-width="1"/>
+<path d="M28 61h64M34 70h52M42 78h38M52 85h16M35 52h50L60 34Z M42 53v7m12-7v7m12-7v7m12-7v7"/></g><g fill="#8e2a19" text-anchor="middle" font-size="10" style="letter-spacing:3px" font-family="serif"><text><textPath href="#a" startOffset="50%">ST. JUDE’S</textPath></text><text><textPath href="#b" startOffset="50%">RESEARCH</textPath></text></g></svg>
