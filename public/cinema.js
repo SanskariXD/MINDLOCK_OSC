@@ -6,23 +6,26 @@ export function tools(prefs){
  return iconButton('sound',prefs.sound?'Mute sound':'Enable sound',prefs.sound?'sound':'mute')+
  (document.fullscreenEnabled?iconButton('full','Toggle full screen',document.fullscreenElement?'exit':'full'):'')
 }
+// The build also puts this noninteractive artwork in the initial HTML so
+// the cover can paint while the story and input modules are in flight.
+export function coverArt(action){
+ const logo='<img src="./assets/title/wordmark.svg" alt="MINDLOCK">'
+ return `<div class="cl-photograph" aria-hidden="true"></div>
+ <div class="cl-seal">ST. JUDE’S<small>Research Institute</small></div>
+ <h1>${action?`<button tabindex="-1" data-act="${action}" aria-label="Mindlock">${logo}</button>`:logo}</h1>`
+}
 export function opening(root,s,prefs,signal){
  const action=s?'resume':'start'
  const caption=s?s.page==='report'?'Read case<br>report':'Continue<br>the case':'Open the<br>case'
  root.innerHTML=`<section class="cl-cover">
- <div class="cl-photograph" aria-hidden="true">
- <div class="cl-source"></div><div class="cl-observer"></div>
- </div><canvas class="cl-motes" aria-hidden="true"></canvas>
- <div class="cl-seal">ST. JUDE’S<small>Research Institute</small></div>
- <h1><button tabindex="-1" data-act="${action}" aria-label="Mindlock"><img src="./assets/title/wordmark.svg" alt="MINDLOCK"></button></h1>
+ ${coverArt(action)}
+ <canvas class="cl-motes" aria-hidden="true"></canvas>
  <nav class="titleNav"><button data-act="${action}">${caption}</button></nav>
  <nav class="cl-tools">${tools(prefs)}${iconButton('ranks','Leaderboard','trophy')}${iconButton('settings','Settings','gear')}
  ${s?iconButton('restart','New investigation','reset'):''}</nav>
  </section>`
  const d=root.firstElementChild
  if(!prefs.still)motes(d.querySelector('canvas'),signal)
- // Keep the actor on its own plane. The matte follows the original jacket
- // silhouette so that its texture, shadows and rim light stay registered.
  d.addEventListener('pointermove',e=>{
    if(e.pointerType!=='mouse'||prefs.still)return
    const x=e.clientX/d.offsetWidth-.5,y=e.clientY/d.offsetHeight-.5
@@ -110,5 +113,3 @@ export function intro(c){
   if(moved)pick()
  }
 }
-
-

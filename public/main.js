@@ -1,3 +1,4 @@
+import {scenes,ready,prepare,anticipate} from './scenes.js'
 import {entries,flipImage} from './notebook.js'
 import {$,html,pad,ic,btn,saveText} from './ui.js'
 import {chapters,chapterOf,questions,groups,points,score,maxScore,sources} from './case.js'
@@ -80,9 +81,45 @@ function sample(id){
  return ok
 }
 function render(){
- const prev=$('#stage')?.scrollTop||0
- controller?.abort();controller=new AbortController()
+ const panel=$('#loading')
+ const page=home?'title':s.page
+ const needed=s?.lesson&&!home?[backdrop(page)]:scenes[page]
+ controller?.abort()
+ controller=new AbortController()
  const signal=controller.signal
+ function mount(){
+  if(signal.aborted)return
+  panel.hidden=true
+  game.inert=false
+  draw(signal)
+  if(!signal.aborted)anticipate(page,signal,home?s?.page:s.lesson?.next)
+ }
+ if(home||ready(needed))return mount()
+ game.inert=true
+ const label=panel.querySelector('span'),bar=panel.querySelector('progress'),retry=panel.querySelector('button')
+ retry.hidden=true
+ bar.hidden=false
+ bar.max=needed.length
+ bar.value=0
+ label.textContent='Loading '+(page==='lab'?'Room 402':chapters[chapterOf(page)][0])+'…'
+ const timerId=setTimeout(()=>{panel.hidden=false},150)
+ signal.addEventListener('abort',()=>clearTimeout(timerId),{once:true})
+ prepare(needed,n=>{if(!signal.aborted)bar.value=n}).then(()=>{
+  clearTimeout(timerId)
+  mount()
+ },()=>{
+  if(signal.aborted)return
+  clearTimeout(timerId)
+  label.textContent='The images didn’t load. Check your connection.'
+  panel.hidden=retry.hidden=false
+  bar.hidden=true
+  retry.onclick=render
+  retry.focus()
+ })
+}
+function backdrop(page){return ['hero','desk','bath','registry','interview','cork','brief'][chapterOf(page)]}
+function draw(signal){
+ const prev=$('#stage')?.scrollTop||0
  clearTimeout(timer);$('#alert').textContent=''
  pointers=null
  document.body.classList.toggle('still',prefs.still)
@@ -103,7 +140,7 @@ function render(){
  pointers=coach(root,speech,s,prefs,save,signal)
  if(id){
   root.classList.add('db-restore')
-  root.style.setProperty('--paper-bg',`url(./assets/${['source/wall.png','room/felt.webp','room/bath.webp','source/registry.png','room/cork.webp','room/cork.webp','title/empty.webp'][chapterOf(page)]})`)
+  root.style.setProperty('--paper-bg',`url(./assets/hd/${backdrop(page)}.webp)`)
   lesson(game,id)
  }
  else{
@@ -257,7 +294,7 @@ document.addEventListener('click',e=>{
  }
 })
 document.addEventListener('keydown',e=>{
- if(e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||overlay.open||e.target.closest('input,textarea,select,[contenteditable]'))return
+ if(game.inert||e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||overlay.open||e.target.closest('input,textarea,select,[contenteditable]'))return
  if(e.key==='Escape'&&!home){if(pointers?.visible())pointers.dismiss();else settings()}
  if(e.key.toLowerCase()==='h'&&!home&&!s.lesson)showHint()
  if(e.key.toLowerCase()==='n'&&!home)journal()
@@ -268,5 +305,3 @@ document.addEventListener('keydown',e=>{
  }
 })
 render()
-
-

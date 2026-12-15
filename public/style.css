@@ -132,3 +132,11 @@ body:has(dialog[open]) #coach{visibility:hidden}
 
 
 
+
+:root{--cover:url(./assets/hd/hero.webp)}
+#loading{position:fixed;inset:0;z-index:900;background:linear-gradient(#0d0b09ab,#0d0b09db);backdrop-filter:blur(7px);display:grid;place-items:center}
+#loading div{display:grid;gap:14px;justify-items:center;color:#e9e2cf;text-shadow:0 2px 5px #000;font:14px var(--mono)}
+#loading progress{width:210px;height:3px;border:0;appearance:none;background:#5c554b;accent-color:#fcda90}
+#loading progress::-webkit-progress-bar{background:#5c554b}
+#loading progress::-webkit-progress-value{background:#fcda90}
+#loading button{padding:10px 24px;border-bottom:1px solid}

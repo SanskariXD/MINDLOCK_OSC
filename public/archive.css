@@ -7,7 +7,7 @@
 }
 .ar-room {
  position:absolute; inset:0; z-index:-2;
- background:url(./assets/room/bath.webp) center/cover no-repeat;
+ background:url(./assets/hd/bath.webp) center/cover no-repeat;
 }
 .ar-room:after {
  content:""; position:absolute; inset:0;

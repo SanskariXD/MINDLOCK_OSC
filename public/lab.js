@@ -27,42 +27,33 @@ function file(c,pick){
   c.answer(id,pick,questions[id].options[pick],leads.every(k=>k===id || c.answered(k))?'archive':'lab')
 }
 
-// All coordinates are in the 736 by 414 source. The print and ledger have
-// backing paper where other props occluded them in the reference.
-const frames={
-  print:[165,0,442,335,'33% 0,66% 0,99.8% 12.7%,72% 99.8%,0 74%'],
-  book:[0,59,249,267,'0 9%,22% 6%,30% 7%,32% 9%,88% 7%,88% 0,98% 5%,99.5% 42%,98% 94%,94% 96%,19% 99.5%,16% 97%,0 98%'],
-  terminal:[53,132,80,146,'31% 2%,77% 0,83% 6%,93% 7%,99% 21%,100% 54%,94% 60%,80% 62%,84% 73%,82% 76%,86% 96%,24% 99%,19% 95%,20% 77%,24% 73%,21% 63%,7% 62%,1% 57%,6% 13%,10% 10%,31% 8%'],
-  safe:[397,119,198,104,'5% 0.3%,96% 6.6%,98% 9%,99.9% 94%,98.5% 97%,2.7% 91.4%,0.3% 87%,4% 3%'],
-  printA:[63,323,150,91,'3% 52%,74% 0,100% 100%,17% 100%'],
-  printB:[207,343,118,71,'3% 0,99% 12%,86% 84%,28% 70%,22% 100%,14% 100%,0 54%'],
-  printC:[307,348,140,66,'25% 0,99% 58%,90% 100%,0 100%']
-}
-function atlas(name){
-  const [x,y,w,h,polygon]=frames[name]
-  return `<span aria-hidden="true" class="ml-sprite ml-s-${name}" style="--cut:polygon(${polygon});--size:${73600/w}% ${41400/h}%;--pos:${100*x/(736-w)}% ${100*y/(414-h)}%"></span>`
-}
+// Keep the pickup bounds identical to the silhouettes on the desk and in the journal.
+const frames={print:[863,1200],book:[998,799],terminal:[768,980],safe:[1130,753]}
+const sprite=name=>`<span aria-hidden="true" class="ml-sprite ml-s-${name}"></span>`
 const steel=`<img src="./assets/ml/clip.svg" alt="" draggable="false">`
+const minutes=Array.from({length:16},(_,n)=>20+n)
+const idleWatch=time=>sprite('terminal')+`<span class="ml-lcd">${time}</span>
+ <span class="ml-keys" aria-hidden="true">${minutes.map(n=>`<span>${n}</span>`).join('')}</span>`
 const tag=txt=>`<span class="ml-tag">${txt}</span>`
 const props=[
-  {key:'print', id:'print', name:'Printer proof', hint:'Turn to the marked page in Mercer’s proof. Drag things aside or tap the photograph on the file.', desktop:[168,-1,442],phone:[-9,20,409],
-    draw:()=>atlas('print')+`<span class="ml-office">J. Mercer<br><small>Room 402</small></span>${tag('Proof • p. 14')}`},
-  {key:'book', id:'terminal', name:'Shift log', desktop:[-3,59,249],phone:[-4,315,247],
-    draw:()=>atlas('book')+`<span class="ml-bookmark">23 &nbsp; 30<br><small>Sync log</small></span>`},
-  {key:'terminal', id:'terminal', name:'Log watch',hint:'Use the watch and the shift log to work out which event happened first.',desktop:[52,132,80],phone:[41,388,80],
-    draw:()=>atlas('terminal')+`<span class="ml-lcd">23:20</span>`},
-  {key:'photoB', id:'drawer', name:'Second print',desktop:[195,333,132,7],phone:[235,382,143,7],
+  {key:'print', id:'print', name:'Printer proof', hint:'Turn to the marked page in Mercer’s proof. Drag things aside or tap the photograph on the file.', desktop:[287,-28,262,13],phone:[94,5,240,9],
+    draw:()=>sprite('print')},
+  {key:'book', id:'terminal', name:'Shift log', desktop:[1,87,304,-5],phone:[-26,280,249,-8],
+    draw:()=>sprite('book')},
+  {key:'terminal', id:'terminal', name:'Log watch',hint:'Use the watch and the shift log to work out which event happened first.',desktop:[72,124,111,-8],phone:[46,305,108,-9],
+    draw:()=>idleWatch('23:20')},
+  {key:'photoB', id:'drawer', name:'Second print',desktop:[253,310,141,5],phone:[235,382,143,7],
     draw:()=>contact('B')},
-  {key:'photoC', id:'drawer', name:'Inventory stamp',desktop:[324,348,134,20],phone:[239,486,139,14],
+  {key:'photoC', id:'drawer', name:'Inventory stamp',desktop:[373,314,134,18],phone:[239,486,139,14],
     draw:()=>contact('C')},
-  {key:'drawer', id:'drawer', name:'Inventory prints',hint:'Release the clip on the inventory photographs and compare both views of the backup.', desktop:[47,318,155,-22],phone:[85,495,148,-16],
+  {key:'drawer', id:'drawer', name:'Inventory prints',hint:'Release the clip on the inventory photographs and compare both views of the backup.', desktop:[107,290,160,-17],phone:[85,495,148,-16],
     draw:()=>contact('A')},
-  {key:'safe', id:'safe', name:'Corridor cassette',hint:'Compare the corridor recording against all three reference sounds. Look for the same notes in the same order.',desktop:[411,119,198],phone:[212,237,194],
-    draw:()=>atlas('safe')+tag('402 &nbsp; / &nbsp; 23:26')},
-  {key:'clip', id:'drawer', name:'Photo clip',desktop:[168,315,16,-15],phone:[201,485,18,-14],draw:()=>steel}
+  {key:'safe', id:'safe', name:'Corridor cassette',hint:'Compare the corridor recording against all three reference sounds. Look for the same notes in the same order.',desktop:[459,118,198,-6],phone:[197,236,197,-4],
+    draw:()=>sprite('safe')+tag('402 &nbsp; / &nbsp; 23:26')},
+  {key:'clip', id:'drawer', name:'Photo clip',desktop:[235,278,14,-16],phone:[201,485,18,-14],draw:()=>steel}
 ]
 function contact(id){
-  return `<span class="ml-contact ml-contact${id}">${atlas('print'+id)}<span>${id==='C'?'ROOM 402':id+' / 02'}</span></span>`
+  return `<span class="ml-contact ml-contact${id}">${sprite('print'+id)}<span>${id==='C'?'ROOM 402':id+' / 02'}</span></span>`
 }
 export function mount(c){
   const l=c.s.extras.lab??={}
@@ -82,7 +73,7 @@ function room(c,l){
   c.root.innerHTML=`<div class="ml-room">
     <div class="ml-field">
       ${props.map(p=>{
-        const frame=frames[p.key], ratio=frame?frame[2]/frame[3]:p.key==='clip'?60/184:1.39
+        const frame=frames[p.key], ratio=frame?frame[0]/frame[1]:p.key==='clip'?60/184:1.39
         const [x,y,w,r=0]=p.desktop, [X,Y,W,R=0]=p.phone
         const marked=c.answered(p.id)
         return `<div class="ml-item ml-obj-${p.key}" style="--x:${x/7.36}%;--y:${y/4.14}%;--w:${w/7.36}%;--r:${r}deg;--X:${X/4.08}%;--Y:${Y/6.38}%;--W:${W/4.08}%;--R:${R}deg;aspect-ratio:${ratio}">
@@ -250,6 +241,7 @@ function choose(c,name,change=()=>{}){
 const entries=[['021','16','09:10'],['022','17','11:34'],['023','17','11:34'],['024','18','04:23']]
 function print(c,l,host){
   host.innerHTML=`<div class="ml-manuscript ml-split">
+    ${l.marked?'':'<img class="ml-archive-file" src="./assets/hd/dossier.webp" alt="" draggable="false">'}
     <div class="ml-stack">
       <div class="ml-page ml-paper" ${l.unfolded?'':'inert'}>
         <small>J. Mercer &nbsp; / &nbsp; 23:05 &nbsp; / &nbsp; p. 14</small>
@@ -314,7 +306,7 @@ const events={
 function terminal(c,l,host){
   const tuned=l.tuned??=[], ready=tuned.includes(23)&&tuned.includes(30)
   const minute=l.minute??20
-  const keypad=[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35]
+  const keypad=minutes
   host.innerHTML=`<div class="ml-split ml-watchscene">
     <div class="ml-logbook ml-paper">
       <small>Room 402 &nbsp; / &nbsp; Shift log</small>
@@ -331,7 +323,7 @@ function terminal(c,l,host){
     </div>
     ${ready?form('What happened to the folder?','log',questions.terminal.options,'File sequence'):`<div class="ml-instrument">
       <div class="ml-watch">
-        ${atlas('terminal')}
+        ${sprite('terminal')}
         <button class="ml-lcd" aria-label="Turn the watch over">23:<output>${minute}</output></button>
         <div class="ml-keys">${keypad.map(n=>`<button aria-label="Set to 23:${n}" data-minute="${n}">${n}</button>`).join('')}</div>
         <button class="ml-inscription" aria-label="Return to watch face">
@@ -383,10 +375,10 @@ function exposure(far){
   return `<figure class="ml-print ml-paper ${far?'ml-far':'ml-near'}">
     <div class="ml-negative">
       <div class="ml-device">
-        <img src="./assets/mbd/drive.svg" draggable="false" alt="${far?'Small light case at an angle':'Large dark case straight on'}, with a clipped upper right corner and two rivets">
+        <img src="./assets/hd/drive.webp" draggable="false" alt="${far?'Small light case at an angle':'Large dark case straight on'}, with a clipped upper right corner and two rivets">
         <svg viewBox="0 0 360 214" aria-hidden="true">
-          <path class="ml-fit" d="M290 2H309L358 45V70M24 22H291" stroke-dasharray="8 5"/>
-          <circle class="ml-fit" cx="24" cy="22" r="15"/><circle class="ml-fit" cx="291" cy="22" r="15"/>
+          <path class="ml-fit" d="M290 2H309L358 45V70M30 22H296" stroke-dasharray="8 5"/>
+          <circle class="ml-fit" cx="30" cy="22" r="15"/><circle class="ml-fit" cx="296" cy="22" r="15"/>
           <path class="ml-measure" d="M1 208V241M359 208V241M1 230H359M14 219L1 230L14 241M346 219L359 230L346 241"/>
           <path class="ml-colour" d="M75 90V65h44M119 144H75v-25M241 144h44v-25M241 65h44v25"/>
         </svg>
@@ -510,7 +502,7 @@ function safe(c,l,host){
   host.innerHTML=`<div class="ml-split ml-listen">
     <div class="ml-reel">
       <button class="ml-cassette" aria-label="Flip the cassette to inspect the other side" aria-pressed="false">
-        ${['A &nbsp; / &nbsp; Hallway · 23:26','B &nbsp; / &nbsp; Reference library'].map((s,i)=>`<span class="ml-side ml-side${i}">${atlas('safe')}${tag(s)}<i></i><i></i></span>`).join('')}
+        ${['A &nbsp; / &nbsp; Hallway · 23:26','B &nbsp; / &nbsp; Reference library'].map((s,i)=>`<span class="ml-side ml-side${i}">${sprite('safe')}${tag(s)}<i></i><i></i></span>`).join('')}
       </button>
       <button class="ml-flip">${ic('swap')} Turn tape</button>
       <div class="ml-register ml-paper">
@@ -575,7 +567,7 @@ function safe(c,l,host){
     update(id)
     if(cassette.setAttribute)flip(id!=='X')
     if(cassette.animate && !still(c)){
-      cassette.querySelectorAll('i').forEach(reel=>reel.animate({transform:['rotate(0)','rotate(245deg)']},1300))
+      cassette.querySelectorAll('i').forEach(reel=>reel.animate({transform:['rotate(0)','rotate(240deg)']},1300))
     }
     if(played.length===1)guide(c,'refs','.ml-playBar','Compare pitch and timing','Play the other clips. The upper track shows high notes and the lower track shows low ones.')
   })
@@ -589,18 +581,17 @@ function safe(c,l,host){
 export function labArt(id){
   if(!leads.includes(id))return ''
   const prop=(key,markup,dimensions)=>{
-    const [, ,w,h]=frames[key]||[0,0,360,214]
+    const [w,h]=frames[key]||[360,214]
     return `<span class="ml-obj-${key} ml-picture" style="aspect-ratio:${w}/${h};${dimensions}">
       <span class="ml-obj">${markup}</span>
     </span>`
   }
   const scene={
-    print:()=>prop('print',props.find(p=>p.key==='print').draw(),'width:min(107cqw,126cqh);rotate:-11deg'),
+    print:()=>prop('print',props.find(p=>p.key==='print').draw(),'width:min(84cqw,65cqh);rotate:11deg'),
     terminal:()=>prop('book',props.find(p=>p.key==='book').draw(),'width:min(92cqw,86cqh);rotate:7deg')+
-      prop('terminal',atlas('terminal')+`<span class="ml-lcd">23:23</span>`,'width:min(42cqw,48cqh);rotate:-8deg;left:43%'),
-    drawer:()=>prop('drawer',`<img src="./assets/mbd/drive.svg" alt="" draggable="false">`,'width:min(79cqw,116cqh);rotate:-13deg'),
+      prop('terminal',idleWatch('23:23'),'width:min(42cqw,48cqh);rotate:-8deg;left:43%'),
+    drawer:()=>prop('drawer',`<img src="./assets/hd/drive.webp" alt="" draggable="false">`,'width:min(79cqw,116cqh);rotate:-13deg'),
     safe:()=>prop('safe',props.find(p=>p.key==='safe').draw(),'width:min(88cqw,136cqh);rotate:13deg')
   }
   return `<span aria-hidden="true" class="ml-still">${scene[id]()}</span>`
 }
-

@@ -35,7 +35,6 @@ export function ic(name){return `<svg class="ic" width="22" height="22" aria-hid
 export function btn(action,label,style='plain',icon='',extra=''){
  return `<button class="${style}" data-do="${action}" ${extra}>${icon?ic(icon):''}${label}</button>`
 }
-export const art=name=>'./art/'+name+'.webp'
 export function saveText(file,str,type='text/plain'){
  let link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([str],{type}));link.download=file;link.click()

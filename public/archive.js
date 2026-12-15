@@ -10,18 +10,22 @@ const CLUES = ['Piano','Map','Lock']
 const DRAWERS = ['A – B','C – D','E – F','G – H','I – J','K – L','M – N','O – P','Q – R','S – T','U – W','X – Z']
 const clamp = (n,min,max) => Math.max(min,Math.min(n,max))
 const width = 1485, height = 835
-const clip = (id,d) => '<clipPath id="ar-'+id+'"><path clip-rule="evenodd" d="'+d+'"/></clipPath>'
-
-// All masks are in original print coordinates. The rim has a hole in it.
-// The lettering under the glass is reduced on the page, then enlarged optically.
+// The lens re-renders the paper, type and portrait from their original
+// sources at optical scale. No screen capture or low-res sampled insert.
 function lightTable(index, found) {
  const paper = `
   <path d="M347 184 L795 73 972 610 532 723 Z" fill="url(#ar-paper)" stroke="#1e1019" stroke-width="5"/>
-  <use href="#ar-source" clip-path="url(#ar-letter)"/>
-  <g transform="translate(264.5 202.5) scale(.5)">
-   <use href="#ar-source" clip-path="url(#ar-writing)"/>
-  </g>
-  <path d="M415 280L638 226 M441 483L655 431 M537 688L689 646" stroke="#964f52" stroke-width="1.25" opacity=".3"/>`
+  <g transform="translate(395 218) rotate(-15)" fill="#431a23" font-family="Mono,monospace">
+   <text font-size="24" letter-spacing="3">ST. JUDE’S</text>
+   <path d="M0 16h211M0 22h211M0 160h211M0 352h211M0 358h211" stroke="#5a2830"/>
+   <text y="68" font-size="17" letter-spacing="3">RECALL STUDY</text>
+   <text y="112" font-size="32">YEAR 02</text>
+   <text y="203" font-size="21">REEL / 17</text>
+   <text y="256" font-size="37" font-family="Lora,serif">Cold</text>
+   <text y="299" font-size="16">First response</text>
+   <text y="329" font-size="16">on reverse</text>
+   <text y="411" font-size="17">INDEX COPY</text>
+  </g>`
  const register = `
   <g transform="rotate(-6 586 402)">
    <path d="M340 107H827V682H340Z" fill="url(#ar-paper)" stroke="#30161b" stroke-width="4"/>
@@ -46,12 +50,7 @@ function lightTable(index, found) {
   </g>`
  return `<svg class="ar-optics" viewBox="0 0 1485 835" aria-hidden="true">
   <defs>
-   <image id="ar-source" width="1485" height="835" href="./assets/source/darkroom.webp"/>
-   ${clip('print','M641 112L1093 78 1161 707 710 741Z')}
-   ${clip('letter','M347 184L795 73 804 101 641 112 662 300 A166 161 0 0 0 394 312Z M531 560Q627 557 680 466L703 678 532 721 509 650Z')}
-   ${clip('writing','M386 400a143 132 0 1 0 286 0a143 132 0 1 0 -286 0')}
-   ${clip('frame','M370 400a163 157 0 1 0 326 0a163 157 0 1 0 -326 0 M384 406a145 139 0 1 0 290 0a145 139 0 1 0 -290 0')}
-   ${clip('stem','M470 544L531 556 524 577 514 586 508 611 514 653 501 668 465 835 397 835 442 657 438 642 464 602Z')}
+   <image id="ar-source" width="452" height="628" preserveAspectRatio="none" href="./assets/hd/portrait.webp"/>
    <clipPath id="ar-glass"><ellipse rx="149" ry="143" cx="530" cy="405"/></clipPath>
    <linearGradient id="ar-paper" x1="0" y1=".12" x2="1" y2=".78">
     <stop stop-color="#956269"/><stop offset=".44" stop-color="#f9bcb0"/><stop offset=".84" stop-color="#dd968e"/><stop offset="1" stop-color="#9d6967"/>
@@ -63,7 +62,7 @@ function lightTable(index, found) {
    <g id="ar-still-life">
     ${index?register:paper}
     <g transform="${index?'translate(169 8)':'translate(0 0)'}">
-     <g id="ar-photo-face"><use href="#ar-source" clip-path="url(#ar-print)"/></g>
+     <g id="ar-photo-face"><use href="#ar-source" transform="matrix(1 -.075 .108 1 641 112)"/></g>
     </g>
    </g>
    <pattern id="ar-halftone" width="5" height="4" patternUnits="userSpaceOnUse">
@@ -75,15 +74,15 @@ function lightTable(index, found) {
    ${CLUES.map((_,i)=>`<rect data-screen="${i}" x="531" y="${290+117*i}" width="106" height="22" fill="url(#ar-halftone)" opacity="${found.includes(i)?0:.78}"/>`).join('')}
   </g>`:''}
   <g id="ar-lens-position">
-   <use href="#ar-source" clip-path="url(#ar-stem)"/>
+
    <g clip-path="url(#ar-glass)">
     <g id="ar-focus">
-     <image href="./assets/room/bath.webp" width="1485" height="835"/>
+     <image href="./assets/hd/bath.webp" width="1485" height="835"/>
      <use href="#ar-still-life"/>
     </g>
     <ellipse cx="530" cy="405" rx="148" ry="142" fill="url(#ar-reflection)"/>
    </g>
-   <use href="#ar-source" clip-path="url(#ar-frame)"/>
+   <image href="./assets/hd/loupe.webp" x="354" y="232" width="352" height="721" transform="rotate(12 530 405)" preserveAspectRatio="none"/>
   </g>
  </svg>`
 }

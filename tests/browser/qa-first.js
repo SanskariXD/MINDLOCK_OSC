@@ -68,7 +68,7 @@ export async function first(d) {
   await click('.wt-recall [data-pick="0"]')
   await click('.wt-recall .wt-latch')
   await click('.wt-pair .wt-wheel')
-  await focus('.wt-pane-1',.5,.88)
+  await focus('.wt-pane-1',.57,.886)
   await wait('.wt-pair .wt-locked')
   await click('.wt-pair .wt-latch')
   await lesson()
@@ -77,12 +77,12 @@ export async function first(d) {
   await click('.wt-trust .wt-latch')
   await click('.wt-proofs [data-index="0"]')
   await click('.wt-sheet .wt-latch')
-  await focus('.wt-pane-0',.754,.554)
+  await focus('.wt-pane-0',.769,.539)
   if (d.querySelector('.wt-locked')) fail('bench detail accepted in empty shot')
   await click('.wt-scan .wt-pedal')
   await click('.wt-proofs [data-index="3"]')
   await click('.wt-sheet .wt-latch')
-  await focus('.wt-pane-3',.754,.554)
+  await focus('.wt-pane-3',.769,.539)
   await wait('.wt-scan .wt-locked')
   await click('.wt-scan .wt-latch')
   await click('.wt-print [data-pick="2"]')
@@ -123,4 +123,3 @@ export async function first(d) {
   await wait('.ar-portrait')
   return {page:'archive',score:280,concepts}
 }
-

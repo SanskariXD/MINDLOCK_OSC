@@ -7,8 +7,10 @@
 <meta name="description" content="The only backup is gone. Review the footage, examine the lab and question three witnesses before a research review at nine. An interactive psychology mystery.">
 <title>MINDLOCK — The Vanished Monograph</title>
 <link rel="icon" href="./mark.svg">
-<link rel="preload" href="./assets/source/wall.png" as="image" fetchpriority="high">
-<link rel="preload" href="./type/DMSans_700Bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="./assets/hd/hero.webp" as="image" fetchpriority="high">
+<link rel="preload" href="./assets/title/wordmark.svg" as="image">
+<link rel="modulepreload" href="./main.js">
+<link rel="modulepreload" href="./scenes.js">
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./cinema.css">
 <link rel="stylesheet" href="./watch.css">
@@ -20,6 +22,7 @@
 </head>
 <body>
 <main id="game" tabindex="-1"></main>
+<section id="loading" role="status" hidden><div><span></span><progress></progress><button hidden type="button">Retry</button></div></section>
 <aside id="coach" hidden></aside>
 <dialog id="overlay" aria-labelledby="dialogTitle"></dialog>
 <div id="alert" role="status"></div>

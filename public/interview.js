@@ -423,46 +423,15 @@ function clock(minutes) {
   ).join('')}</svg></time>`
 }
 
-// Keep all measurements in the artwork’s native 1510×835 coordinate system.
-// The body, head, brows, eyelids and lower lip move separately from the background.
-const frame = './assets/source/questioning.png'
-const layer = (path, cls, box) =>
-  `<svg class="${cls}" aria-hidden="true" viewBox="${box}" preserveAspectRatio="none"><clipPath id="iv-${cls}"><path d="${path}"/></clipPath><image clip-path="url(#iv-${cls})" href="${frame}" width="1510" height="835"/></svg>`
-
+// The actor is a single waist-up plate. Expressions and body share a local
+// coordinate system, including during breathing, recoil and seat changes.
 function ceiling() {
-  return `<svg class="iv-wall" aria-hidden="true" viewBox="590 0 920 835" preserveAspectRatio="none">
-    <defs>
-      <image id="iv-source" href="${frame}" width="1510" height="835"/>
-      <clipPath id="iv-west"><path d="M590 0H1065V687H590Z"/></clipPath>
-      <clipPath id="iv-east"><path d="M1065 0H1510V687H1065Z"/></clipPath>
-      <clipPath id="iv-table"><path d="M590 686H1510V835H590Z"/></clipPath>
-      <radialGradient id="iv-beam">
-        <stop stop-color="#fffbef" stop-opacity=".32"/><stop offset=".48" stop-color="#f9f5e7" stop-opacity=".08"/><stop offset="1" stop-color="#f4f3ec" stop-opacity="0"/>
-      </radialGradient>
-      <radialGradient id="iv-bulb"><stop stop-color="#fff"/><stop offset=".2" stop-color="#fffbef" stop-opacity=".7"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
-      <linearGradient id="iv-shade"><stop stop-color="#232324"/><stop offset=".5" stop-color="#131314"/><stop offset="1" stop-color="#070708"/></linearGradient>
-    </defs>
-    <g clip-path="url(#iv-west)"><use href="#iv-source" transform="translate(-255 0) scale(1.42 1)"/></g>
-    <g clip-path="url(#iv-east)"><use href="#iv-source" transform="translate(2385 0) scale(-1.42 1)"/></g>
-    <path d="M1065 110V472" stroke="#030303" opacity=".56" stroke-width="3"/>
-    <path d="M1055 119H1056M1074 119H1075M1055 280H1056M1074 280H1075M1055 302H1056M1074 302H1075" stroke="#171717" stroke-linecap="round" stroke-width="6"/>
-    <path d="M1055 120H1056M1074 120H1075M1055 281H1056M1074 281H1075M1055 303H1056M1074 303H1075" stroke="#8b8b8b" opacity=".25" stroke-width="2"/>
-    <use href="#iv-source" clip-path="url(#iv-table)"/>
-    <path d="M1000 600V481L1184 473V600Z" fill="#111114" stroke="#242424" stroke-width="6"/>
-    <path d="M598 0H1510V110H598Z" fill="#000"/>
-    <g class="iv-pendant">
-      <path d="M1048 53V144" stroke="#111" stroke-width="5"/>
-      <path d="M983 181Q997 163 1036 135L1038 129H1058L1060 135Q1096 158 1111 181Z" fill="url(#iv-shade)" stroke="#080808" stroke-width="3"/>
-      <ellipse cx="1047" cy="182" rx="63" ry="14" fill="#e5e1da"/>
-      <ellipse class="iv-light" cx="1047" cy="216" rx="88" ry="90" fill="url(#iv-bulb)"/>
-    </g>
-    <ellipse class="iv-light" cx="1052" cy="242" rx="325" ry="370" fill="url(#iv-beam)"/>
-  </svg>`
+  return '<img class="iv-wall iv-light" src="./assets/hd/interview.webp" alt="" draggable="false">'
 }
 const faces = {
-  maya:{eyes:[[1063,395,10],[1105,394,11]],mouth:[1084,434,16]},
-  vance:{eyes:[[1074,397,10],[1115,397,10]],mouth:[1095,442,15]},
-  julian:{eyes:[[1071,396,10],[1111,396,10]],mouth:[1091,438,15]}
+  maya:{eyes:[[121,84,10],[163,81,10]],mouth:[146,126,14]},
+  vance:{eyes:[[117,93,9],[163,90,9]],mouth:[142,137,14]},
+  julian:{eyes:[[118,93,9],[159,91,9]],mouth:[141,134,14]}
 }
 function face(who){
   const {eyes,mouth:[mx,my,mw]}=faces[who]
@@ -475,21 +444,13 @@ function face(who){
   <g transform="translate(${mx} ${my})"><g class="iv-lip"><path d="M-${mw} 0Q0 -5 ${mw} 0Q0 8 -${mw} 0" fill="#100f10"/><path d="M-8 0Q0 -1 8 0Q0 2 -8 0Z" fill="#ddd8d2" opacity=".32"/></g></g>`
 }
 function actor(who) {
-  const maya = who==='maya'
-  const body = maya?`<use href="#iv-source" clip-path="url(#iv-maya-body)"/>`:
-    `<image href="./assets/cast/${who}.webp" x="951" y="306" width="280" height="420" preserveAspectRatio="xMidYMin meet"/>`
-  return `<svg class="iv-actor" role="img" aria-label="${people[who].name} at the interview table" viewBox="590 0 920 835" preserveAspectRatio="none">
-    <defs>
-      <clipPath id="iv-edge"><rect x="840" y="263" width="480" height="423"/></clipPath>
-      <clipPath id="iv-maya-body"><path d="M1060 446L1119 446L1122 471C1186 502 1205 482 1210 572Q1216 679 1201 685H982C967 598 962 524 985 504Q994 497 1058 471Z"/></clipPath>
-      <clipPath id="iv-maya-head"><path d="M1040 396C1028 297 1134 298 1149 362Q1153 399 1137 429L1130 425Q1112 455 1087 461C1078 463 1054 451 1048 426L1043 427Z"/></clipPath>
-    </defs>
+  return `<svg class="iv-actor" role="img" aria-label="${people[who].name} at the interview table" viewBox="0 0 920 835" preserveAspectRatio="none">
+    <defs><clipPath id="iv-edge"><rect width="920" height="682"/></clipPath></defs>
     <g clip-path="url(#iv-edge)">
       <g class="iv-shift">
-        ${body}
-        <g class="iv-face">
-          ${maya?'<use href="#iv-source" clip-path="url(#iv-maya-head)"/>':''}
-          ${face(who)}
+        <g transform="translate(330 310)">
+         <image href="./assets/hd/${who}.webp" width="280" height="420" preserveAspectRatio="none"/>
+         <g class="iv-face">${face(who)}</g>
         </g>
       </g>
     </g>
@@ -497,11 +458,11 @@ function actor(who) {
 }
 function props(){
   return `<button class="iv-folder-prop" aria-expanded="false" aria-label="Read first statement" title="Read first statement">
-      ${layer('M682 734L798 706L810 705L835 726L832 733L874 778L870 783L738 813Z','iv-folder-art','678 701 201 117')}
+      <img src="./assets/hd/folder.webp" draggable="false" class="iv-folder-art" alt="">
       <span>Statement</span>
     </button>
     <button class="iv-recorder" aria-pressed="false" aria-label="Pause testimony" title="Pause testimony">
-      ${layer('M1243 726L1246 721L1360 704L1410 734L1404 750L1252 782Z','iv-machine','1240 701 179 85')}
+      <img src="./assets/hd/recorder.webp" draggable="false" class="iv-machine" alt="">
       <span>${ic('pause')} Pause</span>
     </button>
     <button class="iv-replay" title="Replay last line" aria-label="Replay last line">${ic('reset')} Replay</button>`
@@ -756,4 +717,3 @@ function interview(c, state, who, file) {
   c.hint(hint)
   if (guide) c.guide(...guide)
 }
-

@@ -145,7 +145,7 @@ function source(c){
    el.setAttribute('aria-pressed',j===x.at)
    el.lastElementChild.textContent=x.read&(1<<j)?'✓':''
   })
-  root.querySelector('figure').innerHTML=`<div class="rv-image rv-img${x.at}">${[ '',head('maya'),'<b>II &nbsp; 017 &nbsp; 04:23<br>II &nbsp; 017 &nbsp; 04:23</b>','<img src="./assets/mbd/drive.svg" alt="Notched drive with two rivets">'][x.at]}</div><figcaption>${r[1]}</figcaption>`
+  root.querySelector('figure').innerHTML=`<div class="rv-image rv-img${x.at}">${[ '',head('maya'),'<b>II &nbsp; 017 &nbsp; 04:23<br>II &nbsp; 017 &nbsp; 04:23</b>','<img src="./assets/hd/drive.webp" alt="Notched drive with two rivets">'][x.at]}</div><figcaption>${r[1]}</figcaption>`
   root.querySelector('.rv-wind span').textContent=pad(x.at+1)+' / 04'
   const submit=root.querySelector('.rv-submit');submit.disabled=x.read!==15
   if(!submit.disabled)c.guide('rv-cite','.rv-submit','Identify the source','Use the arrows to return to the first record of the colour. File that record.')
@@ -212,7 +212,7 @@ function ending(c){
  const row=scenes[n]
  root.innerHTML=`<section class="rv rv-end rv-end${n}">
  <canvas class="cl-motes"></canvas>
- ${n===0?'<img class="rv-witness" src="./assets/cast/julian.webp" alt="Julian Mercer at the review">':n===1?'<button class="rv-rotate" aria-label="Examine recovered drive"><canvas id="drive"></canvas></button>':''}
+ ${n===0?'<img class="rv-witness" src="./assets/hd/julian.webp" alt="Julian Mercer at the review">':n===1?'<button class="rv-rotate" aria-label="Examine recovered drive"><canvas id="drive"></canvas></button>':''}
  <div class="rv-speaker">${label(...row)}<button class="rv-next">${row[3]} ${ic('next')}</button></div>
  </section>`
  if(n===1)turntable(root.querySelector('#drive'),c)

@@ -11,7 +11,7 @@
   --grain:url(./grain.svg);
   position:relative; isolation:isolate; width:100%; min-height:100%; overflow:hidden;
   display:grid; place-items:center; padding:56px 0 32px;
-  background:radial-gradient(ellipse at 35% 30%,transparent 28%,#02080a55 70%,#030608bd),url(./assets/room/felt.webp) center/cover;
+  background:radial-gradient(ellipse at 35% 30%,transparent 28%,#02080a55 70%,#030608bd),url(./assets/hd/desk.webp) center/cover;
   color:var(--cream); user-select:none; -webkit-user-select:none;
 }
 .wt-room button { color:inherit; font:inherit }
@@ -19,14 +19,13 @@
 .wt-room img { pointer-events:none; user-select:none; -webkit-user-drag:none }
 .wt-spare,.wt-proofbook { position:absolute; z-index:-1; pointer-events:none; }
 .wt-spare {
-  background:url(./assets/source/tabletop.png) 0% 45.9%/304.1% auto no-repeat;
+  background:url(./assets/hd/ledger.webp) center/contain no-repeat;
   width:39%; aspect-ratio:242/250; top:7%; left:-8%; rotate:-9deg;
-  clip-path:polygon(0 5%,30% 5%,90% 8%,90% 0,100% 5%,100% 99%,0 100%);
   filter:brightness(.85) saturate(.8);
 }
 .wt-proofbook {
   width:51%; aspect-ratio:1.78; bottom:-13%; right:-7%; rotate:17deg;
-  background:url(./assets/source/registry.png) 98% 50%/116% auto;
+  background:url(./assets/hd/registry.webp) 98% 50%/116% auto;
   box-shadow:4px 7px 16px 3px #000a; filter:brightness(.76) saturate(.58);
 }
 .wt-unit {
@@ -102,11 +101,13 @@
 }
 .wt-emulsion {
   position:absolute; inset:0; overflow:hidden; pointer-events:none;
-  background:#090c0d url(./art/tape.webp) no-repeat; background-size:200% 200.213%;
+  background:#090c0d center/100% 100% no-repeat;
   filter:contrast(1.08) brightness(1.18) sepia(.07);
 }
-.wt-f0 { background-position:0 0 }.wt-f1 { background-position:100% 0 }
-.wt-f2 { background-position:0 100% }.wt-f3 { background-position:100% 100% }
+.wt-f0 {background-image:url(./assets/hd/frame1.webp)}
+.wt-f1 {background-image:url(./assets/hd/frame2.webp)}
+.wt-f2 {background-image:url(./assets/hd/frame3.webp)}
+.wt-f3 {background-image:url(./assets/hd/frame4.webp)}
 .wt-survey .wt-window, .wt-recall .wt-window { overflow:hidden; }
 .wt-reels {
   position:absolute; inset:0; display:flex; translate:var(--offset,0%) 0;
@@ -190,11 +191,11 @@
 }
 .wt-paper:before,.wt-paper:after { content:""; position:absolute; top:0; bottom:0; background-repeat:no-repeat; filter:saturate(.55) }
 .wt-paper:before {
-  left:0; width:19%; background-image:url(./assets/source/registry.png); background-position:1% 61%; background-size:658% auto;
+  left:0; width:19%; background-image:url(./assets/hd/registry.webp); background-position:1% 61%; background-size:658% auto;
   clip-path:polygon(0 0,48% 0,93% 100%,0 100%);
 }
 .wt-paper:after {
-  right:0; width:21%; background-image:url(./assets/source/registry.png); background-position:100% 11%; background-size:600% auto;
+  right:0; width:21%; background-image:url(./assets/hd/registry.webp); background-position:100% 11%; background-size:600% auto;
   clip-path:polygon(17% 0,100% 0,100% 100%,80% 100%);
 }
 .wt-proofline {
@@ -295,10 +296,14 @@
 }
 .wt-plate span { left:3%; pointer-events:none; }
 .wt-scope {
-  position:absolute; z-index:3; left:var(--u,50%); top:var(--v,50%); translate:-50% -50%; width:36%;
+  /* Keep the rim inside the gate. The sampling coordinate still follows the pointer. */
+  --radius:18cqw;position:absolute; z-index:3;
+  left:clamp(var(--radius),var(--u,50%),100% - var(--radius));
+  top:clamp(var(--radius),var(--v,50%),100% - var(--radius));
+  translate:-50% -50%; width:calc(2 * var(--radius));
   aspect-ratio:1; pointer-events:none; filter:drop-shadow(4px 9px 7px #060706bf);
 }
-.wt-pair .wt-scope { width:51%; }
+.wt-pair .wt-scope { --radius:25.5cqw; }
 .wt-scope img { display:block; position:absolute; width:100%; height:100%; inset:0; z-index:1 }
 .wt-glass { position:absolute; inset:3%; overflow:hidden; border-radius:50%; background:#181815; }
 .wt-glass .wt-optical {
@@ -324,12 +329,11 @@
 /* Confidence ledger and the finished print. */
 .wt-pad,.wt-output {
   position:absolute; inset:0; overflow:hidden; isolation:isolate; display:flex; justify-content:flex-end; align-items:center;
-  background:linear-gradient(135deg,#0b12154d,transparent 72%),url(./assets/room/felt.webp) center/cover;
+  background:linear-gradient(135deg,#0b12154d,transparent 72%),url(./assets/hd/desk.webp) center/cover;
 }
 .wt-divider {
   position:absolute; left:-6%; top:2%; height:100%; width:53%; rotate:-6deg;
-  background:url(./assets/source/tabletop.png) 0% 46%/304% auto no-repeat;
-  clip-path:polygon(0 6%,69% 9%,94% 5%,92% 0,99% 6%,99% 100%,0 100%);
+  background:url(./assets/hd/ledger.webp) center/contain no-repeat;
 }
 .wt-report {
   position:relative; z-index:1; background:var(--grain),repeating-linear-gradient(transparent 0 2.45cqw,#69654d3d 2.47cqw 2.55cqw),linear-gradient(121deg,#dfd8bf,#e8e4cc 69%,#cdc5a8);
@@ -355,7 +359,7 @@
 }
 .wt-detail { aspect-ratio:1.14; overflow:hidden; position:relative; background:#0f0e0c; }
 .wt-detail .wt-emulsion {
-  width:600%; aspect-ratio:836/470; inset:50% auto auto 50%; translate:-75.4% -55.4%;
+  width:600%; aspect-ratio:836/470; inset:50% auto auto 50%; translate:-76.9% -53.9%;
   animation:wt-exposure .9s ease-in-out;
 }
 .wt-photo span { display:block; font:clamp(10px,1.6cqw,21px) var(--mono); margin-top:.65em; text-align:center; }
@@ -449,7 +453,7 @@
   .wt-tags button { padding:1.3cqw 1.5cqw; min-height:14cqw; font-size:clamp(13px,3.5cqw,17px); line-height:1.09 }
   .wt-tags button i { font-size:1em; padding:0 .25em }
   .wt-tags button[aria-pressed=true] { translate:-5% 0 }
-  .wt-pair .wt-scope { width:60% }
+  .wt-pair .wt-scope { --radius:30cqw }
   .wt-plate span { font-size:clamp(10px,3cqw,14px); }
 }
 @container (max-width:336px) {
@@ -494,3 +498,23 @@
   .wt-room *, .wt-room *:before, .wt-room *:after { animation-duration:1ms!important; animation-iteration-count:1!important; transition:none!important }
 }
 
+
+
+/* Magnified areas have their own detailed plates. Units are fractions of the
+   full gate so these stay registered while the player pans or changes power.
+   The feathered edge blends into the same frame under the lens. */
+.wt-optical:is(.wt-f0,.wt-f1,.wt-f3)::after,.wt-detail .wt-f3::after{
+ content:"";position:absolute;pointer-events:none;
+ left:4.007%;top:48.99%;width:36.005%;height:51.01%;
+ background:center/100% 100% no-repeat;
+ mask-image:linear-gradient(to right,transparent,#000 10%,#000 89%,transparent),
+   linear-gradient(transparent,#000 10%,#000 96%,transparent);
+ mask-composite:intersect
+}
+.wt-optical.wt-f0::after{background-image:url(./assets/hd/floor.webp)}
+.wt-optical.wt-f1::after{background-image:url(./assets/hd/castors.webp)}
+.wt-optical.wt-f3::after,.wt-detail .wt-f3::after{
+ left:65.25%;top:35.07%;width:23.325%;height:37.62%;
+ background-image:url(./assets/hd/bench.webp);
+ mask-image:radial-gradient(ellipse,#000 45%,transparent 70%)
+}

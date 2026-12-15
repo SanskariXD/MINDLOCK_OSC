@@ -39,7 +39,7 @@ export async function mid(d) {
   // actual print, then release it as soon as the player turns it over.
   const print = await wait('.ar-portrait[aria-describedby~="coachLine"]')
   await wait('#coach .pointArrow')
-  if (!$('#ar-source[href$="source/darkroom.webp"]')) fail('The light table is missing its source image')
+  if (!$('#ar-source[href$="hd/portrait.webp"]')) fail('The light table is missing its source image')
   await click('.ar-portrait')
   if (print.getAttribute('aria-describedby')?.includes('coachLine')) fail('Stale tutorial on turned print')
   const association = await wait('#ar-word')
@@ -106,10 +106,9 @@ export async function mid(d) {
     await wait('.iv-seat[data-seat="'+who+'"][aria-current=true]')
     const actor = await wait('.iv-actor')
     if (!actor.getAttribute('aria-label')?.includes(name)) fail('Expected '+name+' at the table')
-    const path = who === 'maya' ? 'source/questioning.png' : 'cast/'+who+'.webp'
-    const source = who === 'maya' ? $('#iv-source') : actor.querySelector('image[href$="'+path+'"]')
-    if (!source?.getAttribute('href')?.endsWith(path)) fail('Missing portrait for '+name)
-    if (who === 'maya' && !actor.querySelector('use[href="#iv-source"]')) fail('Maya is not using the questioning scene')
+    const path = 'hd/'+who+'.webp'
+    const source = actor.querySelector('image[href$="'+path+'"]')
+    if(!source || actor.querySelectorAll('image').length!==1 || actor.querySelector('use')) fail('Witness must use a single unbroken portrait for '+name)
     const texture = new w.Image()
     texture.src = source.getAttribute('href')
     await texture.decode()

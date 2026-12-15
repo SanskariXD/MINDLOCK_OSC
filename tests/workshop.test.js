@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash,randomUUID} from 'node:crypto'
 import {readFile,readdir} from 'node:fs/promises'
-import {sep} from 'node:path'
+import {scenes,optics,prepare,ready} from '../public/scenes.js'
 import {questions,groups,ids,validate,points,score,maxScore,chapterOf,chapters,people} from '../public/case.js'
 import {handle,makeRow,resultList} from '../server/standings.js'
 import {volatileStore,bucketStore} from '../server/storage.js'
@@ -78,39 +78,59 @@ test('private blob writer retries a simultaneous create and stale read without d
  await Promise.all(batch.map(r=>store.add(r)))
  await store.add(batch[1]);assert.equal((await store.list()).length,4)
 })
-test('the four original PNGs and two WebP conversions match their reference checksums',async()=>{
- const digests={
-  'questioning.png':'3fc8777670526bdcdd26ec391d85567b7199d123154fc9b6bd041732670147fe',
-  'darkroom.webp':'197e3775f9487be6970b70173273e3315e870ba36f70f4b98b315ee7bedd2f57',
-  'wall.png':'e111b6e76e861040ed290e025ac56c12a8874973e1eb25c325b0d5046aabf6b0',
-  'strings.webp':'b3577b0d99a2a7090de9dce6987d21929c716d646906b4641a88088282694ed2',
-  'registry.png':'3d8f0592ca6f867722dfb88937febd64dece2a762437aa767722c88e5c2f000d',
-  'tabletop.png':'c4bedc1ad4d9536c2289260753debc2f9c230a24552cd05a09aca78797e64460'
- }
- for(const [name,digest] of Object.entries(digests)){
-  const bytes=await readFile('public/assets/source/'+name)
-  assert.equal(createHash('sha256').update(bytes).digest('hex'),digest,name)
- }
-})
-test('the camera reel, set textures and separate witness images are intact WebP files',async()=>{
- const textures=(await readdir('public/assets',{recursive:true})).filter(f=>f.endsWith('.webp')).map(path=>path.split(sep).join('/'))
- for(const name of ['title/empty','room/bath','room/cork','room/felt','cast/julian','cast/vance']){
-  assert.ok(textures.includes(name+'.webp'),'Missing texture '+name)
- }
- for(const path of ['art/tape.webp',...textures.map(name=>'assets/'+name)]){
-  const file=await readFile('public/'+path)
-  assert.equal(file.toString('ascii',0,4),'RIFF',path)
-  assert.equal(file.readUInt32LE(4)+8,file.length,'Truncated file '+path)
-  assert.equal(file.toString('ascii',8,12),'WEBP',path)
+test('HD shooting assets are standalone, valid and within the chapter budget', async()=>{
+ const files=await readdir('public/assets/hd')
+ const keys=Object.keys(scenes)
+ assert.deepEqual(new Set(files),new Set([...optics,...Object.values(scenes).flat()].map(name=>name+'.webp')))
+ const sizes={}
+ for(const name of files){
+  const file=await readFile('public/assets/hd/'+name)
+  const id=name.replace('.webp','')
+  sizes[id]=file.length
+  assert.equal(file.toString('ascii',0,4),'RIFF',name)
+  assert.equal(file.readUInt32LE(4)+8,file.length,'Truncated file '+name)
+  assert.equal(file.toString('ascii',8,12),'WEBP',name)
   const codec=file.toString('ascii',12,16)
-  assert.match(codec,/^VP8[ LX]$/,path)
-  // The seated actors are laid over the interview room. An opaque export
-  // would hide the table and lamp behind a rectangular background.
-  if(path.startsWith('assets/cast/')){
-   const alpha=codec==='VP8X' ? file[20]&0x10 : codec==='VP8L' && file[24]&0x10
-   assert.ok(alpha,'Missing transparent channel in '+path)
+  assert.match(codec,/^VP8[ X]$/,name)
+  const extended=codec==='VP8X'
+  const w=extended?file.readUIntLE(24,3)+1:file.readUInt16LE(26)&16383
+  const h=extended?file.readUIntLE(27,3)+1:file.readUInt16LE(28)&16383
+  if(/^(hero|frame[1-4]|desk|cork|registry|bath|brief)$/.test(id))assert.ok(w>=1672&&h>=940,name)
+  if(/^(watch|cassette|ledger|dossier|maya|julian|vance|drive|recorder|reverse|folder|loupe)$/.test(id)){
+   assert.ok(extended&&file[20]&16,'Missing transparency on '+name)
+   assert.ok(Math.max(w,h)>=(['folder','recorder'].includes(id)?540:750),name)
   }
  }
+ for(const key of optics)assert.ok(sizes[key]<160000)
+ assert.ok(sizes.hero<175000)
+ for(const scene of keys){
+  const size=scenes[scene].reduce((sum,id)=>sum+sizes[id],0)
+  assert.ok(size<1100000,scene+' requires '+size+' bytes')
+ }
+})
+test('concurrent loads coalesce, wait for slow decoding and recover from a failed image',async t=>{
+ const pending=[]
+ const old=globalThis.Image
+ t.after(()=>{globalThis.Image=old})
+ globalThis.Image=class {
+  decode(){return new Promise((resolve,reject)=>pending.push({resolve,reject}))}
+ }
+ const keys=['quick','delayed']
+ const counts=[]
+ const first=prepare(keys,n=>counts.push(n))
+ const other=prepare(keys,()=>{})
+ assert.equal(pending.length,2)
+ pending[0].resolve()
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.deepEqual(counts,[1])
+ assert.equal(ready(keys),false)
+ pending[1].reject(new Error('offline'))
+ await Promise.all([first,other].map(p=>assert.rejects(p,/offline/)))
+ const retry=prepare(keys,()=>{})
+ assert.equal(pending.length,3)
+ pending[2].resolve()
+ await retry
+ assert.equal(ready(keys),true)
 })
 test('each typeface is packaged locally with an open font license',async()=>{
  const files=await readdir('public/type')

@@ -1,14 +1,14 @@
-/* Contact prints use the photographed contact sheet as their registration guide. */
+/* Register cards share the perspective of the light table. */
 .iv-desk,.iv-room{--ink:#141b1d;--stamp:#9d291c;position:relative;isolation:isolate;min-height:100%;overflow:hidden}
 .iv-desk{display:grid;place-items:center;color:var(--ink);background:#142127}
-.iv-desk:before{content:"";position:absolute;inset:-5%;background:linear-gradient(#0913198c,#091319c4),url(./assets/source/registry.png) center/cover;filter:blur(13px);z-index:-2}
+.iv-desk:before{content:"";position:absolute;inset:-5%;background:linear-gradient(#0913198c,#091319c4),url(./assets/hd/registry.webp) center/cover;filter:blur(13px);z-index:-2}
 .iv-desk button:focus-visible{outline:3px solid #b8301d;outline-offset:3px}
 .iv-micro,.iv-portrait>span:last-child,.iv-camera-caption{font:clamp(11px,.88vw,14px)/1.3 var(--mono);text-transform:uppercase;letter-spacing:.08em}
 .iv-paper{position:relative;background:linear-gradient(105deg,#ffffff38,#ffffff0d 25%,#0000000c 47%,#ffffff15 58%,#00000006),var(--stock,#d2dbd9);box-shadow:inset 0 1px #fff7,1px 2px 1px #08090abb,3px 7px 15px #03040577}
 .iv-paper:after,.iv-window:after,.iv-portrait:after,.iv-document:after{content:"";position:absolute;inset:0;pointer-events:none;background:url('./grain.svg');mix-blend-mode:multiply;opacity:.56}
 .iv-clip{position:absolute;display:block;top:-12px;left:13%;width:24px;height:72px;background:url(./assets/iv/paperclip.svg) center/contain no-repeat;filter:drop-shadow(2px 3px 1px #0008);transform:rotate(-7deg)}
 .iv-film{width:min(100vw,186dvh);position:relative;isolation:isolate}
-.iv-register{width:100%;position:relative;aspect-ratio:736/414;background:url(./assets/source/registry.png) center/100% 100%}
+.iv-register{width:100%;position:relative;aspect-ratio:736/414;background:url(./assets/hd/registry.webp) center/100% 100%}
 .iv-register:before,.iv-register:after{content:"";position:absolute;inset:0;pointer-events:none}
 .iv-register:before{background:radial-gradient(65% 65% at 1% -15%,#0e171a 0 48%,transparent 64%),radial-gradient(45% 25% at 100% 100%,#101818 0 50%,transparent 69%),radial-gradient(48% 12% at 0 100%,#091012 0 81%,transparent 95%)}
 .iv-register:after{background:linear-gradient(121deg,transparent 30%,#cbd4d609 46%,#fff1 51%,transparent 60%),url(./grain.svg);opacity:.4;mix-blend-mode:overlay}
@@ -43,15 +43,15 @@
 .iv-see .iv-back{margin-top:1.1em}
 .iv-specimen{isolation:isolate;width:70%;aspect-ratio:1.5;display:grid;place-items:center;margin:-20% auto 12% 4%;border:6px solid #e4e8df;box-shadow:1px 3px 9px #1119;transform:rotate(-5deg);background:linear-gradient(130deg,#393e42,#131718)}
 .iv-specimen .iv-clip{left:4%;top:-8px}
-.iv-specimen .cast-maya{background-size:auto 520%}
+.iv-specimen .cast-maya{background-size:auto 238%}
 .iv-print{display:block;position:absolute;inset:0;pointer-events:none}
 .cast-maya,.cast-julian,.cast-vance{background-color:#1c1d1f;background-repeat:no-repeat}
-.cast-maya{background-image:url(./assets/source/questioning.png);background-size:auto 508%;background-position:74.6% 46.25%}
-.cast-vance{background-image:url(./assets/cast/vance.webp);background-size:auto 240%;background-position:50% 0}
-.cast-julian{background-image:url(./assets/cast/julian.webp);background-size:auto 240%;background-position:50% 0}
-.iv-cassette{display:block;position:relative;width:87%;aspect-ratio:1.89;background:url(./assets/source/tabletop.png) 73.95% 38.4%/368% auto;clip-path:polygon(5% 3%,96.3% 8%,99.5% 96%,98% 98%,2% 94%,.4% 90%);transform:rotate(-6deg);transition:transform .24s}
-.iv-still{display:block;position:absolute;inset:0;background:url(./art/tape.webp) 86% 0/355.55% 200%}
-.iv-specimen .iv-still{background-size:237% 200%;background-position:95% 0}
+.cast-maya{background-image:url(./assets/hd/maya.webp);background-size:auto 240%;background-position:50% 0}
+.cast-vance{background-image:url(./assets/hd/vance.webp);background-size:auto 240%;background-position:50% 0}
+.cast-julian{background-image:url(./assets/hd/julian.webp);background-size:auto 240%;background-position:50% 0}
+.iv-cassette{display:block;position:relative;width:87%;aspect-ratio:1.5;background:url(./assets/hd/cassette.webp) center/contain no-repeat;transform:rotate(-6deg);transition:transform .24s;filter:drop-shadow(0 4px 3px #0807098c)}
+.iv-still{display:block;position:absolute;inset:0;background:url(./assets/hd/frame2.webp) 29% center/cover}
+.iv-specimen .iv-still{background-position:10% center}
 .iv-ghost{position:absolute!important;transform:translate(-50%,-50%) rotate(7deg)!important;translate:0!important;pointer-events:none!important;opacity:.96;z-index:22;box-shadow:7px 11px 22px #0006!important;transition:none!important;--ink:#161e20;--stamp:#9e2418;color:var(--ink)}
 .iv-lifted{opacity:.28!important}
 .iv-sheet-head,.iv-sheet footer,.iv-camera-caption{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -103,7 +103,7 @@
 [aria-pressed=true]>.iv-oval{display:block}
 .iv-oval path{stroke-dasharray:600;animation:iv-mark .35s ease-out both}
 .iv-frame{height:fit-content;margin-inline:auto;width:min(100%,39vh);min-width:min(100%,310px);padding:5px;background:#131817;box-shadow:2px 4px 5px #10121055;transform:rotate(-2deg)}
-.iv-camera{aspect-ratio:16/9;position:relative;background:url(./art/tape.webp) 100% 0/200% 200%}
+.iv-camera{aspect-ratio:16/9;position:relative;background:url(./assets/hd/frame2.webp) center/cover}
 .iv-detail{position:absolute;font:700 clamp(12px,.95vw,15px)/1.15 var(--sans);border:1px solid #f5efde7a;display:grid;align-items:end}
 .iv-detail span{background:#faf6e5;color:var(--ink);padding:4px;font-size:inherit;box-shadow:1px 2px 4px #0007}
 .iv-detail[data-part="0"]{top:5%;left:52%;min-height:34%;width:39%}
@@ -112,7 +112,7 @@
 .iv-detail:is(:hover,[aria-pressed=true]) span{background:#f2cc89}
 .iv-detail:focus-visible{outline-color:#ffd694!important}
 .iv-detail .iv-oval{width:116%;height:116%;inset:-8%;color:#fc5438;filter:drop-shadow(1px 1px 1px #241511)}
-.iv-camera.iv-first{background-position:0 0}
+.iv-camera.iv-first{background-image:url(./assets/hd/frame1.webp)}
 .iv-compare{font:700 13px var(--sans);border-bottom:1px solid;padding:3px}
 .iv-camera-caption{font-size:10px;color:#e1e6dc;padding:5px 3px 0}
 .iv-notice{font:clamp(13px,1.05vw,16px)/1.3 var(--sans);margin:12px 0;color:#752015;min-height:1.3em}
@@ -127,22 +127,20 @@
 @keyframes iv-mark{from{stroke-dashoffset:600}to{stroke-dashoffset:0}}
 
 
-/* The questioning room is composed over the native 1510 × 835 frame. */
+/* The witness is clipped once at the back edge of the table. */
 .iv-room{display:grid;grid-template-columns:39.07% 60.93%;align-items:center;justify-items:center;background:#000;color:#ededed;font-family:var(--serif)}
 .iv-view{grid-area:1/2;position:relative;width:min(100%,113dvh);aspect-ratio:920/835;isolation:isolate;container-type:inline-size}
 .iv-view.iv-over .iv-folder-prop span,.iv-folder-prop.iv-over span{color:#fff;text-decoration:underline}
-.iv-folder-prop.iv-over .iv-folder-art{translate:0 -9%;filter:brightness(2.7) drop-shadow(0 4px 5px #000)}
+.iv-folder-prop.iv-over .iv-folder-art{translate:0 -9%;filter:brightness(1.35) drop-shadow(0 4px 5px #000)}
 .iv-check-record{font:clamp(13px,1.8cqw,17px)/1.3 var(--sans);margin:0 0 12px}
 .iv-camera-rig,.iv-wall,.iv-actor{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .iv-camera-rig{z-index:-1}
 .iv-wall,.iv-actor{display:block}
 .iv-camera-rig:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000,transparent 9%,transparent 95%,#0004),linear-gradient(180deg,transparent 96%,#0006);pointer-events:none}
 .iv-light{animation:iv-flicker 8s linear infinite}
-.iv-pendant{transform-origin:49.7% 6%;animation:iv-swing 7s ease-in-out infinite alternate}
-.iv-shift{transform-box:view-box;transform-origin:54% 82%;animation:iv-breathe 4.4s ease-in-out infinite;transition:transform .45s}
+.iv-shift{transform-box:view-box;transform-origin:51% 82%;animation:iv-breathe 4.4s ease-in-out infinite;transition:transform .45s}
 .iv-room[data-mood="1"] .iv-shift{transform:rotate(1.8deg) scale(.955);animation-name:iv-retreat,iv-breathe;animation-duration:.38s,4.4s;animation-iteration-count:1,infinite}
 .iv-room[data-mood="2"] .iv-shift{transform:rotate(-1deg) scale(1.035);animation-name:iv-engage,iv-breathe;animation-duration:.44s,4.4s;animation-iteration-count:1,infinite}
-.iv-room[data-who="maya"] .iv-face{transform-box:view-box;transform-origin:54% 54%;animation:iv-consider 8s ease-in-out infinite}
 .iv-lid{opacity:0;animation:iv-blink 5.45s infinite}
 .iv-brow{opacity:0;transform-box:fill-box;transform-origin:center}
 .iv-room[data-mood="1"] .iv-brow{opacity:.7;rotate:7deg;animation:iv-frown 1.7s ease-out}
@@ -152,12 +150,10 @@
 .iv-talking .iv-lip{opacity:1;animation:iv-speaking .48s ease-in-out infinite}
 .iv-paused :is(.iv-lip,.iv-lid,.iv-gaze,.iv-shift,.iv-face,.iv-brow,.iv-waves i){animation-play-state:paused}
 .iv-paused .iv-lip{opacity:0}
-@keyframes iv-swing{from{rotate:-.8deg}to{rotate:.8deg}}
 @keyframes iv-flicker{0%,27%,28%,60%,99%{opacity:1}27.5%{opacity:.7}77%{opacity:.84}}
 @keyframes iv-breathe{0%,100%{translate:0 0}52%{translate:0 -.32%}}
 @keyframes iv-engage{from{transform:none}}
 @keyframes iv-retreat{from{transform:none}60%{transform:rotate(2.4deg) scale(.94)}}
-@keyframes iv-consider{0%,100%{rotate:0deg}26%,42%{rotate:-2deg}68%,85%{rotate:1.7deg}}
 @keyframes iv-blink{0%,23%,26.9%,80%,84%,100%{opacity:0;scale:1 .3}24%,26%,81%,83%{opacity:1;scale:1 1}}
 @keyframes iv-look{0%,23%,27%,80%,84%,100%{opacity:.86}23.9%,26.5%,80.8%,83.7%{opacity:0}}
 @keyframes iv-frown{from{rotate:0deg;opacity:0}27%{rotate:14deg;translate:0 1.5px}}
@@ -165,14 +161,14 @@
 @keyframes iv-speaking{0%,27%,60%,100%{scale:.8 .4}10%{scale:.9 1.3}46%{scale:1.04 1.1}89%{scale:.68 1.45}}
 .iv-folder-prop,.iv-recorder,.iv-replay{position:absolute;pointer-events:auto;z-index:2;color:#d4d4d2;font:clamp(12px,1.65cqw,17px)/1.05 var(--serif);text-align:center}
 .iv-folder-prop{top:83.95%;left:9.565%;width:21.85%;height:14.01%}
-.iv-recorder{top:83.95%;left:70.65%;width:19.46%;height:10.18%}
-.iv-folder-prop svg.iv-folder-art,.iv-recorder svg.iv-machine{position:absolute;inset:0;width:100%;height:100%;transition:filter .18s,translate .25s}
-.iv-folder-prop svg.iv-folder-art{filter:brightness(1.44)}
-.iv-recorder svg.iv-machine{filter:brightness(1.5)}
-.iv-folder-prop:hover svg.iv-folder-art,.iv-recorder:hover svg.iv-machine,.iv-view.iv-over .iv-folder-art{filter:brightness(2.25) drop-shadow(1px 3px 4px #000);translate:0 -3%}
+.iv-recorder{top:82.6%;left:70.65%;width:19.46%;height:10.18%}
+.iv-folder-prop img.iv-folder-art,.iv-recorder img.iv-machine{position:absolute;inset:0;width:100%;height:100%;transition:filter .18s,translate .25s}
+.iv-folder-prop img.iv-folder-art{filter:brightness(1.08) drop-shadow(1px 4px 3px #000c)}
+.iv-recorder img.iv-machine{filter:brightness(.94) drop-shadow(3px 6px 4px #000)}
+.iv-folder-prop:hover img.iv-folder-art,.iv-recorder:hover img.iv-machine,.iv-view.iv-over .iv-folder-art{filter:brightness(1.24) drop-shadow(1px 3px 4px #000);translate:0 -3%}
 .iv-folder-prop span{position:absolute;left:16%;top:36%;width:60%;rotate:-13deg;font-size:.88em;color:#f5f1eb;text-shadow:1px 2px 2px #000}
 .iv-recorder span,.iv-replay{display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;min-height:28px;color:#dededc}
-.iv-recorder span{position:absolute;right:55%;top:92%;padding:0 4px}
+.iv-recorder span{position:absolute;right:55%;top:105.6%;padding:0 4px}
 .iv-replay{right:8%;top:93.35%;padding:0 4px}
 .iv-replay .ic,.iv-recorder .ic{width:1.08em;height:1.08em}
 .iv-replay:hover,.iv-recorder:hover span{text-decoration:underline}
@@ -197,7 +193,7 @@
 .iv-speech .iv-tail{position:absolute;top:calc(96.4% - 2px);right:21%;height:1.52em;width:1.52em;transform:skewX(-25deg)}
 .iv-seats{display:flex;flex-direction:column;gap:2.25cqw;position:absolute;top:36%;right:3%}
 .iv-seat{width:clamp(44px,8cqw,91px);aspect-ratio:1;position:relative;border:2px solid #737373;transition:border-color .16s,filter .16s,translate .16s;filter:brightness(.52)}
-.iv-seat[aria-current],.iv-seat:enabled:is(:hover,:focus-visible){border-color:#dedede;filter:brightness(1.1)}
+.iv-seat[aria-current],.iv-seat:enabled:is(:hover,:focus-visible){border-color:#dedede;filter:brightness(1)}
 .iv-seat:enabled:hover{translate:-4px 0}
 .iv-seat .ic{position:absolute;right:0;bottom:0;background:#101111;color:white}
 .iv-console{grid-area:1/1;width:77%;position:relative;z-index:2;align-self:start;margin:clamp(32px,6vh,80px) 0 42px 4%;font-size:clamp(17px,min(1.46vw,2.83dvh),30px);text-align:center}
@@ -254,7 +250,7 @@
   .iv-waves{width:15%}
   .iv-camera-rig{top:4%;height:96%}
   .iv-folder-prop span{font-size:10px;left:14%;top:29%}
-  .iv-recorder span{right:60%;top:92%}
+  .iv-recorder span{right:60%;top:105.6%}
   .iv-replay{right:2%;top:93.35%}
   .iv-transcript{width:min(91%,420px);left:4%;bottom:17%;padding:14px;transform:rotate(-1deg)}
   .iv-transcript blockquote{padding:8px 0;margin:7px 0;font-size:14px;line-height:1.38}
@@ -322,7 +318,6 @@
   .iv-id p{line-height:1.16}
   .iv-see{position:fixed;top:50%;left:50%;translate:-50% -50%;z-index:2}
   .iv-register .iv-print{background-size:auto 230%}
-  .iv-register .cast-maya{background-size:auto 480%}
 }
 @media(max-width:430px){
  .iv-room{padding-top:28px}
@@ -350,5 +345,3 @@
 @media(prefers-reduced-motion:reduce){
  :is(.iv-room,.iv-desk) *{transition:none!important;animation:none!important}
 }
-
-

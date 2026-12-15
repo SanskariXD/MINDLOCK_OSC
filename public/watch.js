@@ -1,7 +1,7 @@
 import { camera, questions } from './case.js'
 import { html, ic, pad } from './ui.js'
 
-// All coordinates are relative to one 836 × 470 negative, never to the viewport.
+// All coordinates are normalised to an 836 × 470 grid over each HD negative, never to the viewport.
 const stops = ['03', '09', '16', '21']
 const time = i => '23:14:' + stops[i]
 const plates = ['trolley', 'person', 'umbrella', 'unseen']
@@ -444,8 +444,8 @@ function selector({c,d,mode,at,all,guide,next,latch,number,status,crank,submit})
 // under phone rotation, desktop resizing and changes of optical power.
 const full = {x:0, y:0, w:1, h:1}
 const left = {x:.04, y:.28, w:.36, h:.72}
-const casters = [[.142,.886],[.22,.914],[.3,.79]]
-const packet = [[.754,.554]]
+const casters = [[.160,.912],[.245,.918],[.311,.801]]
+const packet = [[.769,.539]]
 
 function comparator({c,d,mode,at,all,guide,next,latch,pedal,number,status,crank,submit}) {
   const twin = mode === 'pair'
@@ -586,4 +586,3 @@ function comparator({c,d,mode,at,all,guide,next,latch,pedal,number,status,crank,
     twin ? 'Move either lens to compare the same spot. Release over a wheel on the right. Turn the dial to zoom.' :
       'Tap or drag over the item on the bench. Turn the wheel to magnify. Use All frames to switch shots.')
 }
-

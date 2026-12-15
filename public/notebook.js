@@ -6,11 +6,11 @@ const subjects={maya:'maya',julian:'julian',vance:'vance',askM:'maya',askV:'vanc
 function plate(id){
  if(subjects[id])return `<span class="journalFrame portrait cast-${subjects[id]}"></span>`
  if(['print','terminal','drawer','safe'].includes(id))return `<span class="journalFrame">${labArt(id)}</span>`
- const frame={count:'0 0',shift:'100% 0',bench:'100% 100%'}[id]
- if(frame)return `<span class="journalFrame wide" style="background:url(./art/tape.webp) ${frame}/200% 200%"></span>`
- if(id==='drive')return '<span class="journalFrame" style="background:#aaa49c url(./assets/mbd/drive.svg) center/90% auto no-repeat"></span>'
- const crop={cue:'61% 45%',key:'28% 44%',tag:'99% 61%'}[id]
- return `<span class="journalFrame" style="background:url(./assets/${crop?'source/darkroom.webp':'room/cork.webp'}) ${crop||'center'}/${crop?'300%':'cover'}"></span>`
+ const frame={count:1,shift:2,bench:4}[id]
+ if(frame)return `<span class="journalFrame wide" style="background:url(./assets/hd/frame${frame}.webp) center/cover"></span>`
+ if(id==='drive')return '<span class="journalFrame" style="background:#aaa49c url(./assets/hd/drive.webp) center/90% auto no-repeat"></span>'
+ const print=['cue','key','tag'].includes(id)
+ return `<span class="journalFrame" style="background:url(./assets/hd/${print?'portrait':'cork'}.webp) center/cover"></span>`
 }
 
 export function entries(s,tab){
@@ -38,4 +38,3 @@ export function flipImage(button){
  button.setAttribute('aria-label',(expanded?'Reduce ':'Enlarge ')+notes[button.dataset.photo][0])
  wrapper.scrollIntoView({block:'nearest'})
 }
-

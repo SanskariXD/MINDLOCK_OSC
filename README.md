@@ -10,7 +10,7 @@ An illustrated browser investigation for psychology workshops. Set at the fictio
 
 Use Tab and Enter for buttons, arrow keys for sliders, N for the field notebook and Escape for the menu. Touch players can swipe through the room or use its controls. The lens can be dragged, tapped on the document or advanced with Enter. Link evidence and arrange slips by dragging or selecting two endpoints. Expand a notebook photograph to inspect it. The Concepts tab records first decisions and explanations.
 
-This edition uses a separate local save named `mindlock:402:v3`. It leaves prior saves alone. Posted workshop records use the existing API, scoring scale and storage.
+This artwork update reuses the existing local save named `mindlock:402:v3`. The opening screen offers Continue when that browser already has an investigation. Posted workshop records use the existing API, scoring scale and storage.
 
 ## Run locally
 
@@ -52,7 +52,6 @@ The API recomputes points, checks answer ranges and deduplicates submissions by 
 - `public/sound.js` synthesises the soundscape and evidence clips. No microphone, audio download or model service is needed.
 - `server/` provides score validation, private storage and organizer authorization.
 - `tests/` checks both ends of the scoring range, dialogue paths, retry behavior, privacy and storage contention.
-- [Workshop guide](docs/WORKSHOP.md) covers facilitation and learning objectives. [Art notes](docs/ART.md) record the six image sources, masking, inpainting, new witness sprites and type licences.
+- [Workshop guide](docs/WORKSHOP.md) covers facilitation and learning objectives. [Art notes](docs/ART.md) describe the HD plates, magnifier, staged loading, witness sprites and type licences.
 
 The case, characters and institute are fictional. Use the game for teaching and discussion. No score supports a clinical conclusion.
-
