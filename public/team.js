@@ -122,8 +122,9 @@ export function syncText(s){
  if(p.synced!==Object.keys(s.answers).length)return p.waiting?'Saved here · Reconnecting…':'Uploading score…'
  return p.synced===ids.length?'Final score confirmed by OSC':'Live · '+p.synced+' / '+ids.length+' filed'
 }
+const elapsedLabel=ms=>Number.isSafeInteger(ms)&&ms>=0?String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0'):'—';
 export function standingList(rows,s){
- return `<p class="sub">Points first, then decisions filed. Tied teams share a rank.</p>
- <ol class="standings pair-ranks">${rows.map(r=>`<li class="${r.team===s?.pair?.team?'pair-current':''}"><span>${pad(r.rank)}</span><b>${html(r.team)}<small>${r.count} / 25 decisions</small></b><strong>${r.score}</strong></li>`).join('')||'<p>No teams have joined yet.</p>'}</ol>
+ return `<p class="sub">Highest score wins. Ties go to the faster team. Time runs from joining to the last saved answer.</p>
+ <ol class="standings pair-ranks">${rows.map(r=>`<li class="${r.team===s?.pair?.team?'pair-current':''}"><span>${pad(r.rank)}</span><b>${html(r.team)}<small>${r.count} / 25 decisions · Time ${elapsedLabel(r.elapsedMs)}</small></b><strong>${r.score}</strong></li>`).join('')||'<p>No teams have joined yet.</p>'}</ol>
  <button data-act="ranks" class="quiet">${ic('reset')} Refresh</button>`
 }
