@@ -228,7 +228,7 @@ function report(c){
  const first=Object.keys(s.answers).find(id=>points(id,s.answers[id])<40)
  root.innerHTML=`<section class="rv rv-report"><div class="rv-grid">
  <div class="rv-left">${label('09:02','Case closed',first?'Return to your decision about '+q[first].concept.toLowerCase()+'. Which clue would change your answer?':'The drive is back. Which part of the statement still needs an independent check?')}
- <nav><button class="rv-next" data-act="${s.posted?'ranks':'submit'}">${ic('trophy')} ${s.posted?'Leaderboard':'Post score'}</button>
+ <nav><button class="rv-next" data-act="${s.pair||s.posted?'ranks':'submit'}">${ic('trophy')} ${s.pair||s.posted?'Leaderboard':'Post score'}</button>
  <button data-act="download">${ic('save')} Save report</button>
  <button data-act="journal">${ic('book')} Review concepts</button>
  <button id="rv-replay">${ic('play')} Replay ending</button><button data-act="home">${ic('back')} Title screen</button></nav>
@@ -237,7 +237,7 @@ function report(c){
  <small>Research panel &nbsp; / &nbsp; Record of findings</small>
  <div class="rv-total">${total}<span> / ${maxScore}</span></div>
  ${groups.map((g,i)=>`<div class="rv-line"><small>${pad(i+1)}</small>${chapters[i][0]}<b>${g.reduce((n,id)=>n+points(id,s.answers[id]),0)} / ${g.length*40}</b></div>`).join('')}
- <p>${s.posted?'Posted as '+html(s.posted):'25 first decisions. Sharing your score is optional.'}</p>
+ <p>${s.pair?html(s.pair.team)+' · <span data-team-sync></span>':s.posted?'Posted as '+html(s.posted):'25 first decisions. Sharing your score is optional.'}</p>
  <img src="./assets/title/seal.svg" alt=""></div></div></section>`
  root.querySelector('#rv-replay').onclick=()=>c.go('end')
 }

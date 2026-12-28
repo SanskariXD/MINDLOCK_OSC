@@ -48,6 +48,10 @@ export async function first(d) {
   }
 
   await click('[data-act="start"]')
+  await change('#pair [name=first]','Test Investigator A')
+  await change('#pair [name=second]','Test Investigator B')
+  await change('#pair [name=team]','Case '+Date.now())
+  await click('#pair [type=submit]')
   for (const part of ['proof','keycard']) await click('[data-board="' + part + '"]')
   await click('[data-decoy="0"]')
   if (d.querySelector('#reelStart') || !d.querySelector('#alert').textContent.includes('204')) fail('wrong-door recording entered the projector')

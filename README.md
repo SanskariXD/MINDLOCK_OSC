@@ -10,7 +10,7 @@ An illustrated browser investigation for psychology workshops. Set at the fictio
 
 Use Tab and Enter for buttons, arrow keys for sliders, N for the field notebook and Escape for the menu. Touch players can swipe through the room or use its controls. The lens can be dragged, tapped on the document or advanced with Enter. Link evidence and arrange slips by dragging or selecting two endpoints. Expand a notebook photograph to inspect it. The Concepts tab records first decisions and explanations.
 
-This artwork update reuses the existing local save named `mindlock:402:v3`. The opening screen offers Continue when that browser already has an investigation. Posted workshop records use the existing API, scoring scale and storage.
+A live investigation has a room-specific save. Outside the workshop, the regular game uses the existing `mindlock:402:v3` local save.
 
 ## Run locally
 
@@ -22,7 +22,7 @@ npm run build
 npm run dev -- --port 5173
 ```
 
-Visit http://localhost:5173. The local scoreboard is ephemeral. The build copies the static game into `dist`. Static-only hosting supports the investigation and private report but requires the included API for shared scores.
+Visit http://localhost:5173. Development defaults to local practice. The build copies the static game into `dist`. Static-only hosting supports the investigation and private report but requires the included API for shared scores.
 
 ## Drive geometry
 
@@ -39,9 +39,11 @@ Run `npm run test:browser` and open [the local test runner](http://127.0.0.1:518
 
 ## Deploy
 
-The repository is configured for Vercel with a Node function at `/api/standings` and a static output directory. Connect a private Vercel Blob store that supplies `BLOB_READ_WRITE_TOKEN`. Set a SHA-256 hex digest of a high-entropy organizer secret in `MINDLOCK_ADMIN_HASH`. Redeploy after changing environment variables. Never put the original secret in Git or a public build variable. Visit `/admin` to view chapter totals or export CSV. Lock the view when leaving a shared machine.
+MINDLOCK is deployed at https://mindlock-osc.vercel.app/. Its same-origin `/api/session` function relays a narrow set of fields to the OSC portal at `https://osc-aub.in/api/live/mindlock`. Session status, registration, immutable first decisions and standings use the portal’s event database. The portal validates the room and recomputes the grade. Keep its `src/rules.js` in sync with `public/case.js` if changing questions.
 
-The API recomputes points, checks answer ranges and deduplicates submissions by run ID. It retains team aliases, ID, chapter totals, total and submission time. The top 25 aliases and scores can be seen by players. Notes, confidence and follow-up reflections remain in the browser. A new case replaces the local save. Server records survive a browser reset. The leaderboard is a classroom aid. Students can inspect the client-side answers, so avoid using it for secure assessment.
+Open [OSC Live mode](https://osc-aub.in/admin#live), select MINDLOCK and start the session. Project [live scores](https://osc-aub.in/live/mindlock) and enlarge the game QR. It is unique to this room. Results are refreshed every 4.5 seconds. A valid live session is required for uploads. Practice remains on the device. See [Workshop](docs/WORKSHOP.md) for privacy and operation.
+
+The earlier optional alias API at `/api/standings` and its Vercel Blob configuration are retained for legacy cases only. New live results are managed in OSC. This classroom activity exposes game logic to players, so avoid using it for high-stakes assessment.
 
 ## Project map
 
@@ -50,7 +52,7 @@ The API recomputes points, checks answer ranges and deduplicates submissions by 
 - `public/progress.js` records first attempts. `public/guide.js` follows the active control as the view changes.
 - `public/cinema.js`, `watch.js`, `lab.js`, `archive.js`, `interview.js`, `board.js` and `finale.js` contain the playable scenes and use matching stylesheets.
 - `public/sound.js` synthesises the soundscape and evidence clips. No microphone, audio download or model service is needed.
-- `server/` provides score validation, private storage and organizer authorization.
+- `public/team.js` manages pair entry and retries. `api/session.js` bridges the workshop. `server/` retains the legacy scoreboard.
 - `tests/` checks both ends of the scoring range, dialogue paths, retry behavior, privacy and storage contention.
 - [Workshop guide](docs/WORKSHOP.md) covers facilitation and learning objectives. [Art notes](docs/ART.md) describe the HD plates, magnifier, staged loading, witness sprites and type licences.
 

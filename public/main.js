@@ -12,15 +12,22 @@ import {mount as archive} from './archive.js'
 import {mount as interview} from './interview.js'
 import {mount as board} from './board.js'
 import {mount as finale} from './finale.js'
+import {session,registration,register,standingList,syncText,uploader} from './team.js'
 const routes={intro,watch,lab,archive,voices:interview,talk:interview,links:board,order:board,counter:board,recover:board,verdict:finale,red:finale,ethics:finale,end:finale,report:finale}
 const game=$('#game'),overlay=$('#overlay'),speech=$('#coach')
 let local=true
 function read(k,def){try{return JSON.parse(localStorage.getItem(k))??def}catch{local=false;return def}}
-let s=read(key,null),prefs={sound:true,still:matchMedia('(prefers-reduced-motion:reduce)').matches,caption:false,guides:true,...read(key+':prefs',{})}
+let pinned=new URLSearchParams(location.search).get('room')||''
+const slot=id=>id?key+':live:'+id:key
+let s=read(slot(pinned),null),prefs={sound:true,still:matchMedia('(prefers-reduced-motion:reduce)').matches,caption:false,guides:true,...read(key+':prefs',{})}
 if(s&&!Object.hasOwn(routes,s.page))s=null
 let home=true,timer,controller,pointers,hint='',busy=false,modal='',lastPage=''
+function showSync(){
+ if(s?.pair)for(const el of document.querySelectorAll('[data-team-sync]'))el.textContent=syncText(s)
+}
 function save(){
- try{localStorage.setItem(key+':prefs',JSON.stringify(prefs));if(s)localStorage.setItem(key,JSON.stringify(s))}catch{local=false}
+ showSync()
+ try{localStorage.setItem(key+':prefs',JSON.stringify(prefs));if(s)localStorage.setItem(slot(s.pair?.room),JSON.stringify(s))}catch{local=false}
 }
 function toast(message){
  $('#alert').textContent=message
@@ -47,12 +54,37 @@ function updateTools(){
   button.innerHTML=ic(name==='sound'?prefs.sound?'sound':'mute':document.fullscreenElement?'exit':'full')
  }
 }
-function beginCase(){
+const sync=uploader(()=>s,save,toast)
+window.addEventListener('online',sync)
+window.addEventListener('pagehide',sync)
+document.addEventListener('visibilitychange',sync)
+function setRoom(id){
+ if(!id||pinned===id)return
+ pinned=id
+ const url=new URL(location.href);url.searchParams.set('room',id)
+ history.replaceState(null,'',url)
+}
+function intake(){
+ if(s?.pair?.room&&!s.pair.blocked&&s.pair.synced!==Object.keys(s.answers).length){
+  sync();toast('Wait for the current team’s score to sync before starting over.');return
+ }
+ modal='pair'
+ shell('Investigator log',registration,'pair-sheet')
+ const form=$('#pair')
+ register({pinned,active:()=>modal==='pair'&&form.isConnected&&overlay.open,
+  restore:id=>{
+   if(pinned)return false
+   const previous=read(slot(id),null)
+   if(!previous?.pair?.token||!Object.hasOwn(routes,previous.page))return false
+   setRoom(id);s=previous;close();render();sync();toast('Saved live case found. Continue as '+s.pair.team+'.');return true
+  },start:pair=>{setRoom(pair.room);beginCase(pair)}})
+}
+function beginCase(pair){
  const cover=game.querySelector('.cl-cover')
  if(!cover||cover.inert)return
  const launch=()=>{home=false;render()}
  close()
- s=fresh();save()
+ s={...fresh(),pair};save()
  sfx('pin')
  if(prefs.still)return launch()
  cover.inert=true
@@ -63,7 +95,7 @@ function beginCase(){
 function go(page){s.page=page;save();render()}
 function answer(id,pick,text,next){
  if(!commitChoice(s,id,pick,text,next))return
- save()
+ save();sync()
  sfx(points(id,pick)===40?'found':'paper')
  // Freeze the player's actual composition, including wheel positions, the
  // selected photograph and the person's response, under the field note.
@@ -126,6 +158,7 @@ function draw(signal){
  if(home){
   scene('title');lastPage='title'
   opening(game,s,prefs,signal)
+  if(s?.pair)game.querySelector('.titleNav').insertAdjacentHTML('beforeend',`<div class="pair-badge">${html(s.pair.team)} · <span data-team-sync>${html(syncText(s))}</span></div>`)
   game.scrollTop=0
   return
  }
@@ -151,6 +184,7 @@ function draw(signal){
  if(signal.aborted)return
  if(same&&prev)root.scrollTop=prev
  if(document.activeElement===document.body)root.focus({preventScroll:true})
+ showSync()
  if(!local)toast('Browser storage unavailable. Keep this tab open to continue.')
 }
 const actions={
@@ -174,7 +208,7 @@ function lesson(root,id){
  </article></section>`)
  root.querySelector('.debrief').focus({preventScroll:true})
 }
-function close(){overlay.close();modal=''}
+function close(){if(modal==='pair')$('#pair')?.reset();overlay.close();modal=''}
 function shell(title,body,style=''){
  overlay.className=style
  overlay.innerHTML=`<div class="panelInner"><div class="panelTop"><h2 id="dialogTitle">${title}</h2>${iconButton('close','Close','close')}</div>${body}</div>`
@@ -185,6 +219,7 @@ function settings(){
  modal='settings'
  const pref=(k,t)=>`<label class="toggleLine">${t}<input type="checkbox" data-pref="${k}" ${prefs[k]?'checked':''}></label>`
  shell(home?'Settings':'Game menu',`
+ ${s?.pair?`<div class="pair-status"><b>${html(s.pair.team)}</b><span data-team-sync>${html(syncText(s))}</span></div>${act('ranks','Leaderboard','quiet','trophy')}`:''}
  ${home?'':`<div class="panel-context"><span>${chapters[chapterOf(s.page)][0]}</span><b>${score(s.answers)} / ${maxScore}</b></div>`}
  ${document.fullscreenEnabled?act('full','Full screen','quiet','full'):''}
  ${pref('sound','Music and sound')+pref('caption','Describe sounds and footage')+pref('guides','Show tutorial pointers')+pref('still','Reduce motion')}
@@ -198,7 +233,7 @@ function journal(tab='evidence'){
  ${entries(s,tab)}`,'journal')
 }
 function download(){
- saveText('MINDLOCK-report.txt',['MINDLOCK  /  The Vanished Monograph','Case report     '+score(s.answers)+' / '+maxScore,'',
+ saveText('MINDLOCK-report.txt',['MINDLOCK  /  The Vanished Monograph',s.pair?.team||'','Case report     '+score(s.answers)+' / '+maxScore,'',
  ...groups.flatMap((g,i)=>[chapters[i][0].toUpperCase()+'     '+g.reduce((t,id)=>t+points(id,s.answers[id]),0)+' / '+g.length*40,...g.map(id=>{const q=questions[id];return [q.concept+'  +'+points(id,s.answers[id]),'First choice — '+s.choices[id],q.why,q.deep,''].join('\n')})]),
  'Confidence before replay — '+s.confidence,'First association — '+(s.word||'Skipped'),'My notes',s.notes,'',...sources.map(row=>row.join('  '))].join('\n'))
 }
@@ -214,6 +249,19 @@ async function ranks(data){
  modal='ranks'
  if(!data)shell('Leaderboard','<p role="status">Reading workshop scores…</p>')
  try{
+  if(!data){
+   sync()
+   const live=await session(null,true)
+   if(modal!=='ranks')return
+   if(live.open&&(!pinned||live.room===pinned)){
+    shell('Live standings',standingList(live.rows,s))
+    return
+   }
+   if(pinned||s?.pair||!s){
+    shell('Leaderboard','<p>'+ (pinned?'This workshop session is closed. Only the organisers can see past standings.':'Live team standings appear here when OSC opens MINDLOCK. Practice scores stay on this device.')+'</p>'+btn('ranks','Refresh','quiet','reset'))
+    return
+   }
+  }
   const {rows,count}=data||await request()
   if(modal!=='ranks')return
   shell('Leaderboard',`${small('Workshop &nbsp; / &nbsp; '+count+' posted')}${s?.posted?'<p class="record">Your score was posted as '+html(s.posted)+'.</p>':''}
@@ -261,7 +309,7 @@ function settingsChange(k,v){
 }
 overlay.addEventListener('change',e=>{if(e.target.dataset.pref)settingsChange(e.target.dataset.pref,e.target.checked)})
 overlay.addEventListener('input',e=>{if(e.target.id==='notes'){s.notes=e.target.value;save()}})
-overlay.addEventListener('cancel',()=>modal='')
+overlay.addEventListener('cancel',()=>{if(modal==='pair')$('#pair')?.reset();modal=''})
 overlay.addEventListener('click',e=>{
  if(e.target===overlay)close()
  const print=e.target.closest('[data-photo]')
@@ -279,9 +327,9 @@ document.addEventListener('click',e=>{
   case 'settings':settings();break
   case 'references':
     modal='references';shell('Reading list','<p>The institute and its records are fictional. These exercises explore psychology concepts and cannot assess an individual.</p>'+sources.map(([title,url])=>`<p><a href="${url}" target="_blank" rel="noopener">${html(title)} ↗</a></p>`).join(''));break
-  case 'restart':modal='restart';shell('Start over?','<p>This replaces the case and private notes on this device. Posted scores stay on the leaderboard.</p><div class="panelButtons">'+act('start','New investigation')+act('close','Cancel','ghost')+'</div>');break
-  case 'start':beginCase();break
-  case 'resume':sfx('paper');home=false;render();break
+  case 'restart':modal='restart';shell('Start over?','<p>This replaces the case and private notes on this device. Live results already received by OSC are kept.</p><div class="panelButtons">'+act('start','New investigation')+act('close','Cancel','ghost')+'</div>');break
+  case 'start':intake();break
+  case 'resume':sync();sfx('paper');home=false;render();break
   case 'home':close();home=true;save();render();break
   case 'hint':showHint();break
   case 'after':if(advance(s)){save();sfx('paper');render()}break
@@ -305,3 +353,13 @@ document.addEventListener('keydown',e=>{
  }
 })
 render()
+sync()
+if(!pinned){
+ // Players opening the bare game URL can find an existing workshop save.
+ session().then(r=>{
+  if(!r.open||!home||modal||pinned)return
+  const live=read(slot(r.room),null)
+  if(live?.pair?.token&&Object.hasOwn(routes,live.page)){s=live;setRoom(r.room);render();sync()}
+  else if(s){s=null;setRoom(r.room);render()}
+ }).catch(()=>{})
+}

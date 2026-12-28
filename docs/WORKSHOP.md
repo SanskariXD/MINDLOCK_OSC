@@ -4,10 +4,12 @@ A research file has been erased at St. Jude’s Research Institute. The only bac
 
 ## Run a paired investigation
 
+In [OSC Live mode](https://osc-aub.in/admin#live), select **MINDLOCK** and go live. Click **Project leaderboard** and enlarge the game QR. Each session gets its own code, so use the current one. Leave the room open until all pairs see **Final score confirmed by OSC**. Once closed, the public board clears. Use **Last MINDLOCK leaderboard** in Live mode to see the last results. **Show participants** is for private use.
+
 A suggested 45-minute session allows five minutes to introduce the case, 30 minutes to investigate and ten minutes for discussion. Allow more time if students read every **Go deeper** note together. The morning deadline belongs to the story.
 
 1. Give each pair one browser. Ask one student to handle the evidence and the other to record where each claim came from. Swap roles when the witness register opens.
-2. Choose **Open the case**. Remove the review notice, pull the pass off the wall, match the room and time to one of three film strips and select **Insert film**. Each step accepts a tap or click.
+2. Choose **Open the case** and enter both names, followed by a team name. Join the investigation. Remove the review notice, pull the pass off the wall, match the room and time to one of three film strips and select **Insert film**. Each step accepts a tap or click.
 3. Let students watch the four frames without comparing notes. Ask each student to write down one detail independently before the pair files its first answer. Save their original wording for the discussion.
 4. After each decision, let the pair read the field note. Ask them to explain the concept using one specific action they just took. Use **Go deeper** for the follow-up question or limitation.
 5. Before comparing scores, ask each pair for one conclusion, the record supporting it and a different explanation that still fits.
@@ -63,9 +65,9 @@ Some tasks require a correction before the next field note appears. The first sc
 
 This is one scripted fictional case. The score records decisions made with these clues. It cannot establish a memory impairment, deception, a defence mechanism or a diagnosis. Students may discuss intellectualization or rationalization as possible interpretations alongside ordinary uncertainty or a desire to explain events accurately.
 
-Version 3 keeps one case and its notes in the current browser. Earlier saves use a different slot. A new investigation replaces the current local case. **Save report** includes the first choices, confidence rating, word association and personal notes. On shared devices, avoid identifying information and handle the downloaded file accordingly.
+Each browser has a practice save and separate workshop saves by room. A new investigation replaces that room’s current case. **Save report** includes first choices, confidence, word association and notes. Handle downloaded reports carefully on shared devices.
 
-Posting a score is optional. Use a fictional team alias. The scoring service receives the alias, a random case ID and the answer numbers. The public leaderboard shows the top 25 aliases and totals. Organisers can view chapter totals. Personal notes, confidence and the typed association stay out of the score submission. Starting over leaves a posted score intact.
+Joining the live game registers both names with OSC organisers. Choose a public team name without student IDs or personal information. The backend stores the pair, team name, answer numbers, timestamps, a hashed session credential and points. The projection shows team names, points and case progress. Equal scores are ordered by decisions filed, with shared ranks for equal progress. Notes, confidence and the typed association stay on the device. If a connection drops, keep the game open on the same browser and reconnect before the session ends. Practice scores stay local.
 
 ## Reading
 
@@ -74,4 +76,3 @@ The in-game **Reading list** is available through **Settings**. For a focused se
 - For the camera task, see OpenStax Psychology 2e on [how memory functions](https://openstax.org/books/psychology-2e/pages/8-1-how-memory-functions) and [problems with memory](https://openstax.org/books/psychology-2e/pages/8-3-problems-with-memory).
 - For the desk and archive, see OpenStax on [problem solving](https://openstax.org/books/psychology-2e/pages/7-3-problem-solving) and the APA Dictionary entries for [perceptual constancy](https://dictionary.apa.org/perceptual-constancy) and the [word-association test](https://dictionary.apa.org/word-association-test).
 - For the interviews, compare the APA Dictionary entries for [source monitoring](https://dictionary.apa.org/source-monitoring), [intellectualization](https://dictionary.apa.org/intellectualization), [rationalization](https://dictionary.apa.org/rationalization) and [psychosocial](https://dictionary.apa.org/psychosocial).
-

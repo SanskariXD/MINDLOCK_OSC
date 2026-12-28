@@ -10,6 +10,7 @@ const base=resolve('public')
 createServer(async(req,res)=>{
  try{
   let p=decodeURIComponent(new URL(req.url,'http://local').pathname)
+  if(p==='/api/session'){res.writeHead(200,{'Content-Type':'application/json'});return res.end('{"open":false}')}
   if(p==='/api/standings') {
    const {default:api}=await import('../api/standings.js')
    return await api(req,res)
