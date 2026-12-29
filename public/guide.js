@@ -63,6 +63,9 @@ export function coach(root,host,s,prefs,save,signal){
    if((W<630||id==='iv-ask'||id==='iv-show'||id==='iv-register'||id==='fn-pick'||id==='ar-lens') && Math.max(...gaps.slice(0,2))>28)side=gaps[0]>gaps[1]?0:1
    if(id.startsWith('brief-') && W/H<.81 && gaps[1]>16)side=1
    if(id==='brief-3' && gaps[2]>48)side=2
+   if(id==='mbd-link-2' && W<=580 && gaps[1]>25)side=1
+   if(id==='mbd-link-2' && W>900 && gaps[1]>34)side=1
+   if(id==='mbd-check-2' && W<=580 && gaps[0]>28)side=0
    let d=clamp(gaps[side]-14,29,56)
    let sx=clamp(midX-w/2,10,W-w-10),sy=clamp(midY-h/2,area.top+4,H-h-10)
    const len=d/2
@@ -103,6 +106,3 @@ export function coach(root,host,s,prefs,save,signal){
    if(!signal.aborted)showTimer=setTimeout(()=>show(false),args[0].startsWith('brief-')?850:410)
  },replay:()=>show(true),dismiss:end,visible:()=>!host.hidden}
 }
-
-
-

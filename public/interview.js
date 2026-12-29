@@ -1,4 +1,4 @@
-import {people, questions} from './case.js'
+import {people, questions, initialPick} from './case.js'
 import {ic, html, pad} from './ui.js'
 
 const names = Object.keys(people)
@@ -10,7 +10,7 @@ const line = '<span class="iv-line" aria-hidden="true"></span>'
 const oval = '<svg class="iv-oval" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 204 56"><path d="M147 7C78-3 13 9 5 26S44 52 93 51 199 42 200 24 163 4 142 5 70 1 21 17" vector-effect="non-scaling-stroke" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>'
 
 export function mount(c) {
-  const state = c.s.extras.interview ??= {open:'', answers:{}, sources:[null,null,null]}
+  const state = c.s.extras.interview ??= {open:'', answers:{}}
   // A small screen may have scrolled to the last reply. Bring the speaker back
   // into view before the next prompt appears.
   queueMicrotask(() => { if (!c.signal.aborted) c.root.scrollTop = 0 })
@@ -177,22 +177,21 @@ function visual(key,code) {
 const statements = {
   maya: {
     quote: 'At the gate I had to go back for my umbrella. The guard made me sign twice. It was just after seven. Later, the night porter called. He said there was a red envelope on the bench. Now I can almost see it myself.',
-    task: 'Where did each detail come from?',
-    hint: 'Read the words after “the night porter called”. Which detail did Maya hear? Which was never mentioned?'
+    task: 'Which detail did Maya experience herself?',
+    hint: 'Look for an action Maya took before the porter called.'
   },
   vance: {
-    quote: 'I put the backup away at 22:48. I’ve done that every evening for four years. Yesterday the seal snagged my sleeve. I sent Julian a message a minute later. I said the panel wanted an explanation by nine. That was the gist of it.',
+    quote: 'I locked the backup away at 22:48. A minute later I wrote to Julian. I said the panel wanted an explanation by nine. That was the gist of it.',
     task: 'Which record could verify her exact words?',
     hint: 'You need her wording at the time. A new recollection can preserve the gist and lose a crucial detail.'
   },
   julian: {
-    quote: 'I went back for a proof at about quarter past eleven. The trolley was already there, by the glass. It’s always there. I know that corridor by heart. The vending machine, the light over the door… I couldn’t swear which night that picture is from.',
+    quote: 'I went back for a proof around 11:15. The trolley was already by the glass. It’s always there. Come to think of it, I couldn’t swear which night I remember.',
     task: 'Mark the detail you need to check for this particular night.',
     hint: 'Look for something that could change from one visit to the next. Which object did the camera catch in a new position?'
   }
 }
 const scraps = ['A red envelope','Who left it','Signing twice']
-const sources = ['Saw it herself','Heard by phone','Unknown']
 const documents = ['Saved message','Repeat interview','Julian’s opinion']
 const cameraParts = ['Vending machine','Trolley','Hall layout']
 const requests = [
@@ -205,7 +204,7 @@ const checks = [
   'Check whether the trolley was there when Julian arrived.',
   'Check whether Julian knows the layout of the hall.'
 ]
-const labels = {maya:'Check sources',vance:'Request record',julian:'Flag for review'}
+const labels = {maya:'Check detail',vance:'Request record',julian:'Flag for review'}
 const parcel = (name,index,caption) => `<span class="iv-document iv-doc-${name}" aria-hidden="true">
   <span>${index}</span><strong>${caption}</strong><i></i></span>`
 const forms = [
@@ -217,7 +216,6 @@ const forms = [
 function worktable(who) {
   if (who === 'maya') return `<div class="iv-source">
     <div class="iv-tray">${scraps.map((s,i) => `<button type="button" class="iv-scrap" data-part="${i}">${s}</button>`).join('')}</div>
-    <div class="iv-bins">${sources.map((s,i) => `<button type="button" class="iv-bin" data-bin="${i}"><b>${s}</b><span></span></button>`).join('')}</div>
   </div>`
   if (who === 'vance') return `<div class="iv-documents">${documents.map((d,i) => `<button type="button" class="iv-request" data-part="${i}">${forms[i]}<span>${d}</span>${oval}</button>`).join('')}</div>`
   return `<div class="iv-frame" role="group" aria-label="Camera 04, frame two. A trolley in front of the glass door, a vending machine at the far end of the corridor and a bench on the right.">
@@ -256,54 +254,8 @@ function statement(c, state, who) {
     c.save()
     c.render()
   }
-  if (who === 'maya') {
-    const bins = state.sources
-    const parts = [...c.root.querySelectorAll('.iv-scrap')]
-    const targets = [...c.root.querySelectorAll('.iv-bin')]
-    const refresh = () => {
-      parts.forEach((item,i) => {
-        item.setAttribute('aria-pressed', String(i===pick))
-        item.classList.toggle('iv-used', bins.includes(i))
-      })
-      targets.forEach((item,i) => {
-        item.classList.toggle('iv-filled', bins[i] != null)
-        item.querySelector('span').textContent = scraps[bins[i]] ?? 'Place here'
-      })
-      file.disabled = bins.includes(null)
-      note.textContent = pick != null ? 'Now choose a source for “' + scraps[pick] + '”.' :
-        file.disabled ? 'Drag each slip to its source, or tap a slip and then a source.' : 'Tap a source to lift its slip. Check all three when ready.'
-    }
-    const place = (id,target) => {
-      const from = bins.indexOf(id)
-      if (from >= 0) bins[from] = bins[target]
-      bins[target] = id
-      pick = undefined
-      c.sfx('pin')
-      c.save()
-      refresh()
-    }
-    parts.forEach((item,i) => {
-      item.onclick = () => {
-        pick = pick===i ? undefined : i
-        c.sfx('paper')
-        refresh()
-        if (pick!=null) c.guide('iv-place','.iv-bins','Choose the source','Match the selected slip to what Maya experienced, heard or could not know.')
-      }
-      movable(c,item,'.iv-bin',dest => place(i,Number(dest.dataset.bin)))
-    })
-    targets.forEach((item,i) => item.onclick = () => {
-      if (pick != null) place(pick,i)
-      else if (bins[i] != null) {
-        pick = bins[i]
-        bins[i] = null
-        c.sfx('paper')
-        c.save()
-        refresh()
-      } else if (file.disabled) note.textContent = 'Pick up a written slip first.'
-    })
-    refresh()
-    if (bins.includes(null)) c.guide('iv-sort','.iv-tray','Sort Maya’s account','Drag a slip down to its source, or select a slip and then the matching source.')
-  } else {
+  {
+    const maya=who==='maya'
     const items = [...c.root.querySelectorAll('[data-part]')]
     const film = who === 'julian'
     if(film) {
@@ -318,7 +270,7 @@ function statement(c, state, who) {
         c.sfx('shutter')
       }
     }
-    note.textContent = film ? 'Circle one detail on the camera print.' : 'Circle one source to request.'
+    note.textContent = film ? 'Circle one detail on the camera print.' : maya?'Select the detail she remembers doing.':'Circle one source to request.'
     items.forEach((item,i) => {
       item.setAttribute('aria-pressed','false')
       item.onclick = () => {
@@ -326,23 +278,14 @@ function statement(c, state, who) {
         c.sfx(film?'shutter':'paper')
         items.forEach((other,j) => other.setAttribute('aria-pressed', String(j===i)))
         file.disabled = false
-        note.textContent = (film?checks:requests)[i]
+        note.textContent = (film?checks:maya?questions.maya.options:requests)[i]
       }
     })
-    c.guide('iv-'+who,film?'.iv-camera':'.iv-documents',film?'Mark the print':'Check her wording',film?'Select a detail that might belong to an earlier visit.':'Select a source, then request it to verify Dr Vance’s statement.')
+    if(maya)c.guide('iv-maya','.iv-tray','One firsthand detail','Tap the slip describing something Maya did herself, then check it.')
+    else c.guide('iv-'+who,film?'.iv-camera':'.iv-documents',film?'Mark the print':'Check her wording',film?'Select a detail that might belong to an earlier visit.':'Select a source, then request it to verify Dr Vance’s statement.')
   }
   file.onclick = () => {
-    if (who === 'maya') {
-      if (state.sources.includes(null)) return
-      state.first ??= state.sources[0]
-      if (state.sources.join() !== '2,0,1') {
-        c.sfx('wrong')
-        note.textContent = state.sources[0]!==2 ? 'Maya was there when the guard asked her to sign. Place that slip under “Saw it herself”.' : 'The porter described the envelope. He never named the person who left it. Swap those two slips.'
-        c.save()
-        return
-      }
-      pick = state.first
-    }
+    if(who==='maya' && state.first!=null && !c.s.extras.attempts?.maya)c.miss('maya',state.first)
     if (pick==null) return
     const next = names.some(k => k!==who && !c.answered(k)) ? 'voices' : 'talk'
     state.open = ''
@@ -352,44 +295,25 @@ function statement(c, state, who) {
 }
 
 
-// A question changes what the witness volunteers. The first question stays on file
-// even when the player changes seats, reloads, repairs a leading prompt or checks a record.
+// One neutral opening, one independent check, one fact for the case.
 const dialogue = {
   maya:{
-    start:'You mentioned the envelope.',
-    correct:'Which detail did the porter mention first?',
-    detail:'The colour. He said “red” before he even said “envelope”. By my stop, I could picture it.',
-    repair:'Let me start again. What happened as you left?',
-    press:'But you remember seeing it. You’re sure?',
-    stop:'I’ve told you what I can picture. Are you asking about the picture, or where I was?',
-    present:'Can we check where you were at seven?',
-    task:'Show Maya a record of her departure.',
+    goal:'Let Maya describe her departure without suggesting what she saw.',
+    task:'Which record can confirm when Maya left?',
     mismatch:{vance:'That was sent hours after I left. I can show you what I kept from the gate.',julian:'I didn’t collect the proof. What I kept was the little slip the guard gave me.'},
     final:'That’s my second signature. Here’s my half of the receipt. The note on the back is my bus number.',
     receipt:['Gate receipt','19:02','Pass returned · M. Lin','Matches the guard’s register.']
   },
   vance:{
-    start:'Tell me about the repeat in the table.',
-    correct:'What did the panel actually ask you for?',
-    detail:'A correction plan. I was the one who said Julian might lose his funding. I wanted him to take it seriously.',
-    repair:'Let’s leave the rules aside. What concerned you that night?',
-    press:'So the committee told you to threaten Julian?',
-    stop:'You’re asking me to agree to a version of events I never gave you.',
-    present:'Can we check exactly what you sent him?',
-    task:'Put her words beside the panel’s instructions.',
+    goal:'Ask why Vance wrote to Julian, without guessing her motive.',
+    task:'Which record shows Vance’s exact words?',
     mismatch:{maya:'That’s the guard’s register. I didn’t write it.',julian:'The proof shows the error. You asked about my instructions to Julian.'},
     final:'There. The deadline came from them. The sentence about the fellowship was mine.',
     receipt:['Panel brief','09:00','Submit a correction plan.','No reference to his funding.']
   },
   julian:{
-    start:'Why did you want the panel to wait?',
-    correct:'What did you hope would happen at nine?',
-    detail:'That they’d have to put it off. One night would be enough to trace both entries back to the recording.',
-    repair:'I’ll set that aside. Tell me what you noticed on the page.',
-    press:'You knew you’d lose the fellowship. Admit it.',
-    stop:'I knew there was a problem with the figures. The rest is what you think happened.',
-    present:'Can you show me where you marked it?',
-    task:'Find the document that matches the torn edge.',
+    goal:'Acknowledge the pressure. Let Julian explain what he found.',
+    task:'Which document fits Julian’s torn margin?',
     mismatch:{maya:'I wasn’t at the gate with Maya. I was in my office, checking the counts.',vance:'I remember her message. I wrote my own note on the proof.'},
     final:'That missing strip is in my pocket. See how it fits? I wrote those words after I checked the second row.',
     receipt:['Torn margin','p. 14','“I only need one more night.”','The tear fits Appendix B.']
@@ -469,11 +393,14 @@ function props(){
 }
 
 function transcribe(who, pick) {
-  const person=people[who], filed=Number.isInteger(pick)
+  const person=people[who], filed=pick!=null
+  const retried=typeof pick==='string'
+  pick=initialPick(person.q,pick)
   return `<h2>${person.name}</h2>
     <p class="iv-micro">${filed?'Filed interview':'First account'} &nbsp; / &nbsp; ${person.time}</p>
     ${filed ? `<blockquote><strong>You</strong> ${html(questions[person.q].options[pick])}
       <br><br><strong>${person.name}</strong> “${html(person.replies[pick])}”</blockquote>
+      ${retried?`<p><strong>Follow-up</strong> ${html(questions[person.q].options[questions[person.q].correct])}</p>`:''}
       <p class="iv-check-record">${html(person.record)}</p>`
       : `<blockquote>“${statements[who].quote}”</blockquote>`}`
 }
@@ -574,90 +501,65 @@ function controls(c, who, response) {
 }
 
 function interview(c, state, who, file) {
-  const {step,pick,miss} = file
-  const person = people[who], q = questions[person.q], scene = dialogue[who]
-  const engaged = pick === q.correct, focused = pick === q.half
-  const clockSteps = {ask:0, reply:2, stop:3, probe:5, show:7, record:9}
-  const elapsed = names.reduce((n,k)=>n+(c.answered(people[k].q)?12:clockSteps[state.answers[k]?.step]||0),0)
-  const choices = [], $ = sel => c.root.querySelector(sel)
-  const jump = (next, updates = {}, effect='click') => {
-    state.seated = who
+  const person=people[who], q=questions[person.q], scene=dialogue[who]
+  const {pick,miss}=file
+  if(pick!=null && pick!==q.correct && !c.s.extras.attempts?.[q.id])c.miss(q.id,pick)
+  const attempt=c.s.extras.attempts?.[q.id]
+  const step=pick!==q.correct?'ask':file.step==='record'?'record':'show'
+  const exhibitMode=step==='show', end=step==='record'
+  const done=names.filter(k=>c.answered(people[k].q)).length
+  const elapsed=done*12+({ask:0,show:5,record:9})[step]
+  const choices=[], $=sel=>c.root.querySelector(sel)
+  const jump=(next,updates={},effect='click')=>{
+    state.seated=who
     Object.assign(file,updates,{step:next})
-    c.sfx(effect)
+    if(effect)c.sfx(effect)
     c.save()
     c.render()
   }
-  const ask = (wording, action) => choices.push([wording,action])
-  const show = () => jump('show',{},'paper')
-  const repair = () => jump('probe',{said:scene.repair})
-  let mood = 0, response, heading, cue, hint, guide
-  switch(step) {
-    case 'ask':
-      response = person.opening
-      heading = 'What do you ask?'
-      hint = 'Give them room to recall the sequence without adding facts. Your first question counts even if you switch seats.'
-      guide = ['iv-ask','.iv-choices','Question the witness','Choose an opening question. It changes the response and counts toward your score.']
-      q.options.forEach((option,i) => ask(option.replace(/^[“]|[”]$/g,''),() => jump('reply',{pick:i,said:choices[i][0]})))
-      break
-    case 'reply':
-      mood = engaged?2:focused?0:1
-      response = person.replies[pick]
-      heading = engaged?'Follow the account':focused?'Go beyond the record':'Ask again'
-      guide=['iv-listen','.iv-recorder','Catch a detail','Use the recorder to pause or replay. The folder holds their first account.']
-      cue = engaged?'They lean forward.':focused?'A pause.':'They draw back.'
-      if (engaged) {
-        ask(scene.correct, () => jump('probe',{said:scene.correct}))
-        ask(scene.present,show)
-      } else {
-        ask(scene.press,() => jump('stop',{said:scene.press}))
-        ask(scene.repair,repair)
-      }
-      hint = engaged?'You can ask for one more detail or move straight to checking a record.':'Try asking about one detail in their words. A gesture alone cannot tell you if someone is being honest.'
-      break
-    case 'stop':
-      mood = 1
-      response = scene.stop
-      heading = 'Take a step back'
-      hint = 'Start again without supplying your own account.'
-      ask(scene.repair,repair)
-      break
-    case 'probe':
-      mood = engaged?2:0
-      response = engaged?scene.detail:person.repair
-      heading = 'Check the record'
-      ask(scene.present,show)
-      hint = 'Ask for evidence that could check their words.'
-      break
-    case 'show':
-      mood = miss?1:0
-      response = miss ? scene.mismatch[miss] : {maya:'Show me the time and I’ll check it against the receipt.',vance:'I have the panel brief here. Let’s compare it with what I wrote.',julian:'I’ve got a piece of the page. Do you have the rest?'}[who]
-      heading = scene.task
-      hint = 'Drag the matching exhibit to the witness or select the exhibit. A mismatch can be checked again.'
-      guide = ['iv-show','.iv-exhibits','Present evidence',hint]
-      break
-    case 'record':
-      mood = 2
-      response = scene.final
-      heading = 'Added to the record'
-      hint = 'Drag the exhibit onto the folder or file it below. Select a checked portrait to revisit your question and their answer.'
-      guide=['iv-file-return','.iv-record','File the comparison','Drag the returned slip to the folder, or use File statement below.']
-      break
+  let mood=0, response, heading, hint, guide
+  if(step==='ask'){
+    mood=attempt&&pick!==q.half?1:0
+    response=attempt?person.replies[pick]:person.opening
+    heading=hint=scene.goal
+    if(!attempt)guide=['iv-ask-2','.iv-choices','Start with their story','Choose an open question. A first try earns 40 points. A correction earns 20.']
+    q.options.forEach((option,i)=>{
+      if(attempt?.tried.includes(i))return
+      choices.push([option.slice(1,-1),()=>{
+        if(i!==q.correct){
+          c.miss(q.id,i)
+          return jump('ask',{pick:i},null)
+        }
+        jump('show',{pick:i,miss:null})
+      },i])
+    })
+  }else if(exhibitMode){
+    mood=miss?1:2
+    response=miss?scene.mismatch[miss]:person.replies[q.correct]
+    heading=scene.task
+    hint='Tap a record or slide it to the witness. You can compare both records freely.'
+    guide=['iv-show-2','.iv-exhibits','Check their account',hint]
+  }else{
+    mood=2
+    response=scene.final
+    heading='What we can verify'
+    hint='File this slip to keep the finding in your notebook.'
+    guide=['iv-file-2','.iv-record','Keep this finding','Slide the slip to the folder or tap File statement.']
   }
-  const exhibitMode = step==='show', end = step==='record'
   const switching = names.map(k => {
     const done = c.answered(people[k].q), active = who===k
     return `<button class="iv-seat" data-seat="${k}" ${active?'aria-current="true"':''} ${done?'data-filed':''} title="${people[k].name}${active?' · read statement':done?' · reread interview':''}" aria-label="${people[k].name}${done?', filed':''}">${photo(k)}${done?ic('check'):''}</button>`
   }).join('')
-  const tray = `<div class="iv-exhibits">${['julian','maya','vance'].map(k => {
+  const tray = `<div class="iv-exhibits">${({maya:['julian','maya'],vance:['vance','maya'],julian:['vance','julian']})[who].map(k => {
     const [name,time,caption] = exhibits[k]
     return `<button class="iv-evidence" data-present="${k}" aria-label="Present ${name}">${parcel(k,time,caption)}<span>${name}</span></button>`
-  }).join('')}</div><p class="iv-tray-note">Slide an exhibit to ${who==='vance'?'Dr Vance':person.name.split(' ')[0]} or tap to present it.</p>`
+  }).join('')}</div><p class="iv-tray-note">Tap or drag a record to the witness.</p>`
   c.root.innerHTML = `<section class="iv-room" data-mood="${mood}" data-who="${who}" data-step="${step}">
     <div class="iv-view">
       <div class="iv-camera-rig">${ceiling()}${actor(who)}${props()}</div>
       <div class="iv-soundhead">${clock(elapsed)}${bars}</div>
       <div class="iv-dialogue" aria-live="polite" aria-label="${html(response)}">
-        ${cue?`<em>${cue}</em>`:''}${balloon(response,true)}
+        ${balloon(response,true)}
       </div>
       <nav class="iv-seats" aria-label="Switch witnesses">${switching}</nav>
       <article class="iv-transcript iv-paper" hidden>
@@ -666,11 +568,12 @@ function interview(c, state, who, file) {
       </article>
     </div>
     <div class="iv-console">
-      <header><h1>${person.name}</h1><span>${person.role}</span></header>
-      ${end?'':balloon(exhibitMode?(miss?'What about this '+exhibits[miss][0].toLowerCase()+'?':scene.present):file.said || scene.start,false)}
+      <header><h1>${person.name}</h1><span>${person.role} · ${done+1} / 3</span></header>
+      ${step==='ask'&&attempt?`<div class="iv-coaching" role="status">${html(attempt.feedback)}<strong>Try again for 20 points</strong></div>`:''}
+      ${exhibitMode?balloon(q.options[q.correct].slice(1,-1),false):''}
       <h2>${heading}</h2>
       ${end?record(who,scene.receipt)+`<button class="iv-submit">File statement ${ic('next')}</button>`:exhibitMode?tray:
-        `<div class="iv-choices">${choices.map(([wording],i) => `<button data-say="${i}">${html(wording)}${line}</button>`).join('')}</div>`}
+        `<div class="iv-choices">${choices.map(([wording,,i]) => `<button data-say="${i}">${html(wording)}${line}</button>`).join('')}</div>`}
     </div>
   </section>`
   const review=controls(c, who, response)
@@ -681,7 +584,7 @@ function interview(c, state, who, file) {
     c.save()
     c.render()
   }
-  choices.forEach(([,fn],i) => {$(`[data-say="${i}"]`).onclick = fn})
+  choices.forEach(([,fn,i]) => {$(`[data-say="${i}"]`).onclick = fn})
   if (exhibitMode) for (const item of c.root.querySelectorAll('.iv-evidence')) {
     const present = () => {
       if ($('.iv-exhibits').dataset.sliding) return
@@ -698,8 +601,12 @@ function interview(c, state, who, file) {
       c.sfx('paper')
       const x=target.left+target.width/2-origin.left-origin.width/2
       const y=target.top+target.height/2-origin.top-origin.height/2
+      let sent=false
+      const finish=()=>{if(sent||c.signal.aborted)return;sent=true;send()}
+      const safety=setTimeout(finish,360)
+      c.signal.addEventListener('abort',()=>clearTimeout(safety),{once:true})
       slip.animate([{transform:'rotate(-5deg)'},{transform:'translate('+x+'px,'+y+'px) rotate(-12deg) scale(.74)'}],
-        {duration:310,fill:'forwards',easing:'ease-out'}).onfinish=send
+        {duration:250,fill:'forwards',easing:'ease-out'}).onfinish=finish
     }
     item.onclick = present
     movable(c,item,'.iv-view',present)
@@ -709,7 +616,7 @@ function interview(c, state, who, file) {
       const next = names.some(k => k!==who && !c.answered(people[k].q)) ? 'talk' : 'links'
       state.seated = ''
       c.sfx('paper')
-      c.answer(person.q,pick,q.options[pick],next)
+      c.answer(person.q,q.correct,q.options[q.correct],next)
     }
     $('.iv-submit').onclick=submit
     movable(c,$('.iv-record'),'.iv-folder-prop',submit)

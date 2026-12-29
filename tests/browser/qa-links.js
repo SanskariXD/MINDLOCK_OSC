@@ -1,5 +1,5 @@
 // Same-origin development harness. No game state is read from storage or written directly.
-export async function links(d) {
+export async function links(d,retry=false) {
   const w = d.defaultView
   const pause = ms => new Promise(resolve => w.setTimeout(resolve, ms))
   const readScore = () => Number(d.querySelector('.topbar .count strong')?.textContent)
@@ -18,7 +18,7 @@ export async function links(d) {
     fail('missing or disabled ' + sel + ' at index ' + index)
   }
   const click = async (sel,index) => (await wait(sel,index)).click()
-  await wait('.mbd-board')
+  await wait('.pin-table')
   const initial=readScore()
   const concepts=[]
   async function file() {
@@ -26,39 +26,38 @@ export async function links(d) {
     const next=await wait('.action[data-act="after"]')
     const concept=(await wait('.dbCopy h1')).textContent.trim()
     concepts.push(concept)
-    const expected=initial+40*concepts.length
+    const expected=initial+40*concepts.length-(retry?20*[1,4,5,6].filter(x=>x<=concepts.length).length:0)
     if (readScore()!==expected) fail(concept+' expected '+expected+' points, got '+readScore())
     next.click()
   }
   await click('.mbd-lamp')
   await wait('.mbd-night')
   await click('.mbd-lamp')
-  const paper=await wait('[data-clue="4"]')
-  const left=paper.style.left
-  paper.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}))
-  if (paper.style.left===left) fail('arrow did not move the print')
-  await click('.mbd-reset')
-  if (paper.style.left!==left) fail('paper did not reset')
-  for (const [n, [a,b]] of [[0,1],[2,3],[4,5]].entries()) {
-    await click('[data-clue="'+a+'"]')
-    await click('[data-clue="'+b+'"]')
-    if (d.querySelectorAll('.mbd-threads path[d]').length!==n+1) fail('thread was not drawn')
+  async function miss(sel){
+    const prev=readScore()
+    await click(sel)
+    await click('.mbd-confirm')
+    if(!(await wait('.mbd-alert')).textContent.includes('20 points')||readScore()!==prev)fail('Missing correction or early points')
+  }
+  if(retry)await miss('[data-card="1"]')
+  for(const i of [2,1,2]){
+    await click('[data-card="'+i+'"]')
+    if(d.querySelectorAll('.mbd-threads path[d]').length!==1)fail('missing thread')
     await file()
   }
-  await click('.mbd-toggle')
-  for (const [from,to] of [[0,3],[1,5]]) {
-    await click('[data-cell="'+from+'"]')
-    await click('[data-cell="'+to+'"]')
-  }
-  const reel=Array.from(d.querySelectorAll('.mbd-frame time'),n=>n.textContent)
-  if (reel.join(',')!=='22:48,23:05,23:14,23:23,23:26,23:42') fail('frames did not swap')
+  if(retry)await miss('[data-clip="0"]')
+  await click('[data-clip="1"]')
   await file()
+  if(retry)await miss('[data-fact="0"]')
   await click('[data-fact="1"]')
-  await click('[data-fact="3"]')
   await file()
   for(let i=0;i<3;i++){
     await click('.mbd-ticket')
     await wait('.mbd-ticket[aria-expanded=true]')
+    if (i===0 && retry){
+      await click('.mbd-confirm')
+      await wait('.mbd-alert')
+    }
     if (i<2) await click('[data-turn="1"]')
   }
   await file()
@@ -78,6 +77,6 @@ export async function links(d) {
   await click('.mbd-confirm')
   const act=(await wait('.topbar .label')).textContent.trim()
   if (!act.endsWith('07') || d.querySelector('#stage .mbd')) fail('verdict did not open')
-  if (readScore()!==initial+240) fail('unexpected score on panel arrival')
+  if (readScore()!==initial+(retry?160:240)) fail('unexpected score on panel arrival')
   return concepts
 }

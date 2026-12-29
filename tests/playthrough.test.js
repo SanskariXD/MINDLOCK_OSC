@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {ids, notes, people, questions, score, validate} from '../public/case.js'
-import {fresh, storageKey, recordNote, commitChoice, advance} from '../public/progress.js'
+import {ids, notes, people, questions, score, validate, initialPick} from '../public/case.js'
+import {fresh, storageKey, recordNote, recordMiss, commitChoice, advance} from '../public/progress.js'
 import {clips, enable, playSample} from '../public/sound.js'
 import {coach} from '../public/guide.js'
 import {mount as lab} from '../public/lab.js'
@@ -224,7 +224,7 @@ test('all 18 interview paths retain the opening question through repairs, reload
   })
   for (const [who,person] of Object.entries(people)) {
     for (const [pick,reply] of person.replies.entries()) {
-      for (const followUp of [0,1]) {
+      for (const mismatch of [false,true]) {
         let s = fresh(), root, exhibits, controller
         s.page = 'talk'
         s.extras.interview = {seated:who,answers:{}}
@@ -246,7 +246,7 @@ test('all 18 interview paths retain the opening question through repairs, reload
           // Replacing a spoken line with hidden word spans clears visible text.
           Object.defineProperty(line,'innerHTML',{set(){this.textContent=''}})
           interview({
-            root,s,signal:controller.signal,prefs:{still:true},render,
+            root,s,signal:controller.signal,prefs:{still:true},render,miss:(...args)=>recordMiss(s,...args),
             guide(){},hint(){},sfx(){},save(){},answered:id=>Object.hasOwn(s.answers,id),
             answer:(...args)=>commitChoice(s,...args)
           })
@@ -261,19 +261,22 @@ test('all 18 interview paths retain the opening question through repairs, reload
         root.querySelector('.iv-recorder').onclick()
         assert.equal(speech.textContent,reply,'Pausing must keep a complete transcript readable')
         root.querySelector('.iv-recorder').onclick()
-        ask(followUp)
-        // A witness may ask for a new question, offer detail, or go straight
-        // to the exhibits. Follow the available repair or probe when needed.
-        if (root.innerHTML.includes('data-step="stop"')) ask(0)
-        if (root.innerHTML.includes('data-step="probe"')) ask(0)
+        if(pick!==correct(person.q)){
+          assert.match(root.innerHTML,/Try again for 20 points/)
+          assert.equal(s.answers[person.q],undefined)
+          ask(correct(person.q))
+        }
         assert.match(root.innerHTML,/data-step="show"/)
-        exhibits[who==='maya'?'julian':'maya'].onclick()
-        assert.match(root.innerHTML,/data-step="show"/)
-        assert.equal(s.lesson,undefined)
+        if(mismatch){
+          exhibits[who==='maya'?'julian':who==='vance'?'maya':'vance'].onclick()
+          assert.match(root.innerHTML,/data-step="show"/)
+          assert.equal(s.lesson,undefined)
+        }
         exhibits[who].onclick()
         assert.match(root.innerHTML,/data-step="record"/)
         root.querySelector('.iv-submit').onclick()
-        assert.equal(s.answers[person.q],pick)
+        assert.equal(initialPick(person.q,s.answers[person.q]),pick)
+        assert.equal(score(s.answers),pick===correct(person.q)?40:20)
         assert.deepEqual(s.lesson,{id:person.q,next:'talk'})
         controller.abort()
       }
@@ -347,4 +350,24 @@ test('the tutorial follows its target, preserves normal actions and cleans up on
   assert.equal(pointer.visible(),false)
   root.dispatchEvent(new Event('input'))
   assert.equal(saved,1)
+})
+
+test('all 25 repaired decisions preserve the reason, award half once and survive reload',()=>{
+ let s=fresh()
+ for(const id of ids){
+  recordMiss(s,id,wrong(id))
+  s=reload(s)
+  assert.equal(s.answers[id],undefined)
+  assert.ok(s.extras.attempts[id].feedback,id)
+  assert.ok(commitChoice(s,id,correct(id),'','end'))
+  advance(s)
+  assert.equal(commitChoice(s,id,correct(id),'','end'),false)
+  assert.equal(initialPick(id,s.answers[id]),wrong(id))
+  assert.equal(s.choices[id],questions[id].options[wrong(id)])
+  assert.equal(s.extras.attempts[id].solution,questions[id].options[correct(id)])
+ }
+ assert.equal(score(s.answers),500)
+ assert.equal(validate(s.answers),true)
+ for(const count of ['retry:1:1','retry:9:1','retry:0:2','retry:0:1x','1',null,[]])
+  assert.equal(validate({...s.answers,count}),false)
 })

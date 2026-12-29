@@ -1,5 +1,5 @@
 // Dev-only black-box check. The parent test page passes the game's same-origin frame document.
-export async function mid(d) {
+export async function mid(d,retry=false) {
   const w = d.defaultView
   const pause = ms => new Promise(resolve => w.setTimeout(resolve, ms))
   const $ = sel => d.querySelector(sel)
@@ -24,13 +24,16 @@ export async function mid(d) {
     await pause(16)
   }
   const notes = []
+  let lost=0
   async function note(concept) {
     const h1 = await wait('.debrief .dbCopy h1')
     if (!h1.textContent.includes(concept)) fail('Expected lesson on ' + concept)
     const points = $('.dbRow')?.textContent
-    if (!/\+40\s*\/\s*40/.test(points)) fail('Expected 40 points for ' + concept)
+    const half=retry&&['Source monitoring','Leading questions'].includes(concept)
+    if(half)lost+=20
+    if(!points.includes(half?'Corrected · +20 / 40':'+40 / 40'))fail('Unexpected points for '+concept+' '+points)
     notes.push(h1.textContent.trim())
-    const expected = 280 + notes.length * 40
+    const expected = 280 + notes.length * 40 - lost
     if (Number($('.topbar .count strong')?.textContent) !== expected) fail('Expected ' + expected + ' after ' + concept)
     await click('.action[data-act=after]')
   }
@@ -81,12 +84,12 @@ export async function mid(d) {
   await click('.iv-memo .iv-back')
   await click('[data-open="maya"]')
   if (!$('.iv-file')?.disabled) fail('Statement can be filed before source sorting')
-  for (const [bin,part] of [2,0,1].entries()) {
-    await click('.iv-scrap[data-part="'+part+'"]')
-    await click('[data-bin="'+bin+'"]')
-    if (bin<2 && !$('.iv-file').disabled) fail('Incomplete source sorting accepted')
-  }
+  await click('.iv-scrap[data-part="'+(retry?0:2)+'"]')
   await click('.iv-file')
+  if(retry){
+    if(!(await wait('.correction')).textContent.includes('porter'))fail('Missing source feedback')
+    await click('[data-try="2"]')
+  }
   await note('Source monitoring')
   await click('[data-index="maya"]')
   await click('.iv-memo .iv-back')
@@ -128,18 +131,22 @@ export async function mid(d) {
       await click('.iv-recorder[aria-pressed=true]')
       await wait('.iv-recorder[aria-pressed=false]')
     }
+    if(retry && who==='maya'){
+      await click('[data-say="0"]')
+      if(!(await wait('.iv-coaching')).textContent.includes('20 points'))fail('No explanation for leading question')
+      await click('[data-say="2"]')
+      if($('.iv-choices [data-say="0"]'))fail('Repeated prompt')
+    }
     await click('[data-say="'+opening+'"]')
-    await wait('.iv-room[data-mood="2"] .iv-choices [data-say="1"]')
+    await wait('.iv-room[data-mood="2"] .iv-exhibits')
     // Leaving the chair must not grant another opening question.
     if (who === 'maya') {
       await click('[data-seat="julian"]')
       await seated('julian','Julian')
       await click('[data-seat="maya"]')
-      await wait('.iv-room[data-mood="2"] .iv-choices [data-say="1"]')
+      await wait('.iv-room[data-mood="2"] .iv-exhibits')
       if ($('.iv-choices [data-say="2"]')) fail('Interview reset on seat change')
     }
-    await click('[data-say="0"]')
-    await click('[data-say="0"]')
     if (who === 'maya') {
       await click('[data-present="julian"]')
       await wait('.iv-room[data-mood="1"] [data-present="maya"]')
@@ -150,6 +157,6 @@ export async function mid(d) {
     await click('.iv-submit')
     await note(concept)
   }
-  await wait('.mbd-board')
+  await wait('.pin-table')
   return notes
 }

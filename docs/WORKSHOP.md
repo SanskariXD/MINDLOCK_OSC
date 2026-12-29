@@ -32,16 +32,16 @@ A suggested 45-minute session allows five minutes to introduce the case, 30 minu
 | The night shift | Advance the film, mark remembered sightings, compare two exposures, rate confidence and enlarge a bench detail. | What did keeping a running count make easier to miss? Which words in your description go beyond what the picture shows? | 120 |
 | Behind closed doors | Turn the proof, sync the watch with two log entries, align inventory photographs and compare the cassette with three sounds. | Which features survive a change in angle or distance? What would distinguish a copying error from a deliberate repeat? | 160 |
 | The missing connection | Turn over a portrait, optionally give a word association, file a recorded reply, inspect a drawer and reinterpret the cabinet plan. | When did your own association compete with the recorded one? Which assumption about the cabinet limited your search? | 120 |
-| Three different truths | Sort Maya’s statement by source, request a record for Vance and compare Julian’s recollection with the film. | Which details came from direct experience, routine knowledge or another person? | 120 |
-| Under pressure | Choose an opening question, follow up, present an exhibit and file each interview. | What information did your question supply? How could you invite a fuller account without suggesting an answer? | 120 |
-| The deduction room | Test three links, order six events, challenge a rival account and request a search. Retrieve the drive, turn it over and match its inventory number. | Which evidence rules out a proposed route? Which record establishes only an opportunity? | 240 |
-| The reveal | Support an account with two exhibits, trace a description back to its source and seal the handover. | How do funding and authority affect your explanation? Who should see the interview records, and why? | 120 |
+| Three different truths | Pick a detail Maya personally experienced, request a record for Vance and compare Julian’s recollection with the film. | Which details came from direct experience, routine knowledge or another person? | 120 |
+| Under pressure | Ask an open question, present a matching record and file the finding. | What information did your question supply? How could you invite a fuller account without suggesting an answer? | 120 |
+| The deduction room | Link one of two records to each pinned clue, place two events inside the visit, challenge a claim and request a search. Retrieve the drive, turn it over and match its inventory number. | Which evidence rules out a proposed route? Which record establishes only an opportunity? | 240 |
+| The reveal | Check the three attached findings, choose an account, trace the colour to its source and seal the handover. Watch the reconstruction. | How do funding and authority affect your explanation? Who should see the interview records, and why? | 120 |
 
 ## What the score means
 
-There are 25 scored decisions worth up to 40 points each, for a maximum of 1,000. A focused but narrow opening question can earn 20 in each interview. The first opening counts even if the player changes seats or repairs the question. Comparing exhibits and asking follow-ups can improve the account without changing that score.
+There are 25 scored decisions worth up to 40 points each, for a maximum of 1,000. A correct first answer earns 40. When a team makes a mistake, read the feedback together. A correction earns 20 once. Changing seats, refreshing or trying a second correction preserves that limit. The case report includes the points recovered. Decisions filed on earlier versions keep their original scores.
 
-Some tasks require a correction before the next field note appears. The first scored choice still stands. Moving props, using hints, entering a personal word association and rating confidence carry no points. Use **Concepts** and **Review my reasoning** to compare the original decision with the explanation.
+Moving props, using hints, entering a personal word association and rating confidence carry no points. Use **Concepts** and **Review my reasoning** to compare the original decision with the explanation.
 
 ## Adjust the discussion by year
 
@@ -65,9 +65,9 @@ Some tasks require a correction before the next field note appears. The first sc
 
 This is one scripted fictional case. The score records decisions made with these clues. It cannot establish a memory impairment, deception, a defence mechanism or a diagnosis. Students may discuss intellectualization or rationalization as possible interpretations alongside ordinary uncertainty or a desire to explain events accurately.
 
-Each browser has a practice save and separate workshop saves by room. A new investigation replaces that room’s current case. **Save report** includes first choices, confidence, word association and notes. Handle downloaded reports carefully on shared devices.
+Each browser has a practice save and separate workshop saves by room. A new investigation replaces that room’s current case. **Save report** includes first choices, corrections, confidence, word association and notes. Handle downloaded reports carefully on shared devices.
 
-Joining the live game registers both names with OSC organisers. Choose a public team name without student IDs or personal information. The backend stores the pair, team name, answer numbers, timestamps, a hashed session credential and points. The projection shows team names, points and case progress. Equal scores are ordered by decisions filed, with shared ranks for equal progress. Notes, confidence and the typed association stay on the device. If a connection drops, keep the game open on the same browser and reconnect before the session ends. Practice scores stay local.
+Joining the live game registers both names with OSC organisers. Choose a public team name without student IDs or personal information. The backend stores the pair, team name, answer choices, corrections, timestamps, a hashed session credential and points. The projection shows team names, points and case progress. Equal scores are ordered by decisions filed, with shared ranks for equal progress. Notes, confidence and the typed association stay on the device. If a connection drops, keep the game open on the same browser and reconnect before the session ends. Practice scores stay local.
 
 ## Reading
 

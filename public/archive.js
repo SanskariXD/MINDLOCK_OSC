@@ -141,12 +141,12 @@ export function mount(c) {
  function decide(n) {
   const first = state[id+'Pick'] ??= n
   if (n !== q.correct) {
-   c.save()
-   c.sfx('wrong')
-   message(q.pitfalls[n]+' Try again.',true)
+   c.miss(id,n)
+   message(q.pitfalls[n]+' Try again for 20 points.',true)
    return
   }
-  c.answer(id,first,q.options[first],id==='tag'?'voices':'archive')
+  if(first!==n&&!s.extras.attempts?.[id])c.miss(id,first)
+  c.answer(id,n,q.options[n],id==='tag'?'voices':'archive')
  }
  function show(mode, title, content, direction) {
   root.innerHTML = `<section class="ar ar-${mode}" aria-label="The photographic archive">

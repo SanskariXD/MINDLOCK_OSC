@@ -15,7 +15,7 @@ const clean=v=>v.normalize('NFKC').trim().replace(/\s+/gu,' ')
 const valid=v=>/[\p{L}\p{N}]/u.test(v)&&/^[\p{L}\p{M}\p{N} ._'’&()\-]+$/u.test(v)
 export const registration=`<form id="pair" autocomplete="off">
  <div class="pair-meta">ST. JUDE’S &nbsp; / &nbsp; 402 <span id="pairMode">Checking room…</span></div>
- <p>Two investigators. One device.</p>
+ <p>Two investigators, one device. Earn 40 points on your first try or 20 after a correction.</p>
  <label>Participant 1<input required name="first" maxlength="64" placeholder="First participant’s name" enterkeyhint="next" autofocus></label>
  <label>Participant 2<input required name="second" maxlength="64" placeholder="Second participant’s name" enterkeyhint="next"></label>
  <label>Team name<input required name="team" minlength="2" maxlength="32" placeholder="Choose a name for the board" enterkeyhint="go"></label>

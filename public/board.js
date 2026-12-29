@@ -1,22 +1,22 @@
 import { questions, order } from './case.js'
 import { ic, pad } from './ui.js'
 
-// The first submission counts. Players can keep handling the exhibits until the
-// reconstruction works. In-progress work lives independently of the score.
 export function mount(c) {
   const b = c.s.extras.board ??= { first: {} }
   const root = c.root
   const one = (selector) => root.querySelector(selector)
   const all = (selector) => Array.from(root.querySelectorAll(selector))
-  function submit(id, index, label, next, failure) {
+  function submit(id, index, label, next, failure, reason) {
     b.first[id] ??= { index, label }
     c.save()
     if (index !== questions[id].correct) {
-      c.sfx('wrong')
+      c.miss(id,index,label,reason)
       failure()
       return
     }
-    c.answer(id, b.first[id].index, b.first[id].label, next)
+    const old=b.first[id]
+    if(old.index!==index && !c.s.extras.attempts?.[id])c.miss(id,old.index,old.label,reason)
+    c.answer(id,index,label,next)
   }
   function say(text, error=false) {
     const message = one('.mbd-message')
@@ -71,20 +71,9 @@ function draggable(el, {start, move, end, cancel}) {
   }, true)
 }
 
-// This board uses the paper, clock, lamp and map from the reference set.
-// The numbered evidence is a collection of loose prints above that background.
-const clues = [
-  ['Console log', 'Local erase', '23:23', 'The monograph folder was erased at the workstation.', 'log', 16, 20, -7],
-  ['Network log', 'Cable out', '21:00', 'The workstation stayed offline until morning.', 'wire', 76, 81, -6],
-  ['Inventory', 'SSD sealed', '22:48', 'E. Vance sealed the only backup in the safe.', 'ssd', 40, 15, 5],
-  ['Code register', 'Safe opened', '23:26', 'Someone used the shared code. The cradle is empty.', 'safe', 20, 80, 8],
-  ['Proof · p. 14', 'Double entry', '23:05', 'One interview appears under two participant numbers.', 'print', 86, 42, 7],
-  ['Vance’s letter', 'Review due', '09:00', 'Explain the duplicate by morning or risk losing the fellowship.', 'vance', 13, 49, -3],
-  ['Gate receipt', 'Pass returned', '19:02', 'Maya handed her pass back to the guard.', 'maya', 48, 83, -4],
-  ['Camera 04', 'Trolley', '23:14', 'A trolley appears beside the glass in frame two.', 'camera', 66, 16, -9]
-]
 const props = {
   log:'<kbd>402 / ADMIN<br>DELETE<br>MONOGRAPH_1<br>LOCAL / 0</kbd>',
+  router:'<kbd>HALL / ROUTER<br>23:30 RESTART<br>LINK RESTORED</kbd>',
   wire:'<kbd>LINK ↓ 21:00<br>0 Kb/s<br>NO CARRIER</kbd>',
   print:'<kbd>022   17   11:34<br>023   17   11:34<br>024   18   04:23</kbd>',
   safe:'<kbd>23:26   #07<br>ACCESS OK<br>SHARED</kbd>'
@@ -165,235 +154,143 @@ function cords(c, svg, heads) {
   }
 }
 
-function wireRoom({c,b,one,all,say,submit}) {
-  const turn=[0,1,2].find(i=>!c.answered('link'+i))
-  if (turn==null) return c.go('order')
-  const id='link'+turn
-  const done = [[0,1],[2,3],[4,5]].slice(0,turn)
-  const initial=clues.map(item=>item.slice(5,7))
-  b.tacks=initial.map(([x,y],i)=>[
-    bound(Number(b.tacks?.[i]?.[0])||x,12.5,87.5),
-    bound(Number(b.tacks?.[i]?.[1])||y,13,87)
-  ])
-  let picked=[], held=false, high=2
-  const intro='Run thread between two records. Drag a print to move it.'
-  const place=(i)=>`left:${b.tacks[i][0]}%;top:${b.tacks[i][1]}%;--tilt:${clues[i][7]}deg`
-  c.root.innerHTML=`<section class="mbd mbd-room">
-    <div class="mbd-copy">${cap('Deduction  /  '+pad(turn+1)+' of 03',questions[id].title,intro)}
-      <div class="mbd-test">${action('Test link',true)}<button class="mbd-reset" aria-label="Reset print positions" title="Reset print positions">${ic('reset')}</button></div>
+// Keep the record under discussion pinned. Only the two comparison records move.
+const matches=[
+ {ask:'Could someone erase the file from home?',lead:'Find the record that shows whether the computer was online at 23:23.',
+  base:['Console log','23:23','Someone erased the file at the lab computer.','log'],
+  options:[['Hall router','23:30','The corridor router restarted seven minutes later.','router'],['Network log','21:00','The computer was offline until morning.','wire']],
+  right:1,why:'The restart happened after the deletion. Check the computer’s own connection at 23:23.'},
+ {ask:'When could the backup have been taken?',lead:'The computer was offline. Now find a way into the safe after the backup went in.',
+  base:['Inventory','22:48','Vance locked the only backup in the safe.','ssd'],
+  options:[['Safe register','23:26','Someone opened the safe using a shared code.','safe'],['Door reader','23:14','Julian’s card opened the lab door.','julian']],
+  right:0,why:'Entering the lab gives someone a chance to try the safe. Only the safe’s own log shows it opened.'},
+ {ask:'Why did Julian want more time?',lead:'The safe opened three minutes after the deletion. What did Julian stand to lose?',
+  base:['Proof · p. 14','23:05','The same interview appeared twice under different numbers.','print'],
+  options:[['Gate register','19:02','Maya handed in her lab pass before leaving.','maya'],['Vance’s warning','22:49','Explain the duplicate by nine or risk losing funding.','vance']],
+  right:1,why:'Maya’s receipt explains where she was. Look for a consequence Julian faced if the count was wrong.'}
+]
+function wireRoom({c,b,one,all,say,submit}){
+ const turn=matches.findIndex((_,i)=>!c.answered('link'+i))
+ if(turn<0)return c.go('order')
+ const id='link'+turn, m=matches[turn], last=c.s.extras.attempts?.[id]
+ const card=([title,time,body,kind],i)=>`<button class="pin-slip" data-card="${i}"
+   ${i===0?'aria-label="Start a thread. '+title+'. '+body+'"':'aria-pressed="false"'}>
+   <i class="pin-head"></i><span class="pin-stock"><b>${title}</b><time>${time}</time></span>
+   ${art(kind)}<span class="pin-caption">${body}</span></button>`
+ c.root.innerHTML=`<section class="mbd pin-room">
+    <div class="mbd-wall"></div>
+    <div class="mbd-copy">${cap('Connection  '+pad(turn+1)+' / 03',m.ask,m.lead)}
+     ${action('Check link',true)}
     </div>
-    <div class="mbd-wall">
-      <div class="mbd-board" role="group" aria-label="Pinboard. Choose two prints, drag thread or use arrow keys to reposition.">
-        ${clues.map(([label,title,time,detail,type],i)=>`
-          <button data-clue="${i}" class="mbd-printout" style="${place(i)}" aria-label="${label}, ${time}. ${detail}" aria-pressed="false">
-            <span class="mbd-tack"></span>${art(type)}
-            <span class="mbd-tag"><time>${time}</time><b>${title}</b></span>
-          </button>`).join('')}
-        <svg class="mbd-threads" aria-hidden="true"></svg>
-      </div>
-      <button class="mbd-lamp" title="Toggle desk lamp" aria-label="Desk lamp" aria-pressed="true"></button>
-      <button class="mbd-file" title="Open case notes" aria-label="Open case notes"></button>
+    <div class="pin-table" role="group" aria-label="Match the pinned record">
+     ${[m.base,...m.options].map(card).join('')}
+     <svg class="mbd-threads" aria-hidden="true"></svg>
     </div>
-  </section>`
-  const table=one('.mbd-board'), nodes=all('[data-clue]'), test=one('.mbd-confirm')
-  const wire=cords(c,one('.mbd-threads'),all('.mbd-tack'))
-  const redraw=hand=>wire(done,hand||picked.length===2&&picked)
-  const examine=i=>say(clues[i][0]+' · '+clues[i][3])
-  function describe(){
-    if (picked.length===2) say(picked.map(i=>clues[i][0]).join('  +  ')+'. Does the evidence fit?')
-    else if (picked.length===1) examine(picked[0])
-    else say(intro)
-  }
-  function choose(values){
-    picked=values
-    nodes.forEach((el,i)=>el.setAttribute('aria-pressed',String(picked.includes(i))))
-    test.disabled=picked.length!==2
-    describe()
-    redraw()
-    if (!test.disabled) c.guide('mbd-test','.mbd-confirm','Test your link','The first test counts. Swap either print if this pair leaves a gap.')
-  }
-  function placeAt(i,x,y) {
-    const p=nodes[i]
-    b.tacks[i]=[bound(x,12.5,87.5),bound(y,13,87)]
-    p.style.left=b.tacks[i][0]+'%'
-    p.style.top=b.tacks[i][1]+'%'
-    p.style.zIndex=++high
-    redraw()
-  }
-  nodes.forEach((el,i)=>{
-    let start
-    el.onmouseenter=el.onfocus=()=>{if (!held) examine(i)}
-    el.onmouseleave=el.onblur=()=>{if (!held) describe()}
-    el.onclick=()=>{
-      c.sfx('pin')
-      choose(picked.includes(i)?picked.filter(n=>n!==i):[...picked.slice(0,1),i])
+    <button class="mbd-lamp" aria-label="Desk lamp" aria-pressed="true" title="Toggle desk lamp"></button>
+    <button class="mbd-file" aria-label="Open case notes" title="Open case notes"></button>
+   </section>`
+ const cards=all('[data-card]'), draw=cords(c,one('.mbd-threads'),all('.pin-head'))
+ const file=one('.mbd-confirm'),lamp=one('.mbd-lamp')
+ let active=0
+ const restore=()=>draw(active?[[0,active]]:[])
+ const choose=i=>{
+  if(i===0){if(!c.s.extras.attempts?.[id])say('Now tap the record you want to connect.');return}
+  active=i
+  cards.slice(1).forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j+1)))
+  restore()
+  file.disabled=false
+  c.sfx('pin')
+  c.guide('mbd-check-2','.mbd-confirm','Check your reasoning','Tap here when the records fit.')
+ }
+ const wrong=()=>{
+  const i=m.right===1?1:2
+  cards[i].classList.add('rejected')
+  say(m.why+' Try again for 20 points.',true)
+  active=0
+  file.disabled=true
+  cards[i].disabled=true
+  cards[i].setAttribute('aria-pressed','false')
+  restore()
+ }
+ if(last)wrong()
+ cards.forEach((el,i)=>{
+   el.onclick=()=>choose(i)
+   draggable(el,{
+    move:e=>draw([], [i,[e.clientX,e.clientY]]),
+    cancel:restore,
+    end:e=>{
+      const dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-card]')
+      const n=Number(dest?.dataset.card)
+      if(dest&&!dest.disabled&&i!==n&&(i===0||n===0))choose(i||n)
+      else restore()
     }
-    el.onkeydown=ev=>{
-      const delta={ArrowLeft:[-2,0],ArrowRight:[2,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[ev.key]
-      if (!delta) return
-      ev.preventDefault()
-      placeAt(i,...b.tacks[i].map((v,j)=>v+delta[j]))
-      c.save()
-    }
-    el.addEventListener('pointerdown',ev=>{
-      if (ev.isPrimary) start={ from:b.tacks[i], rect:table.getBoundingClientRect(), pin:!!ev.target.closest('.mbd-tack') }
-    })
-    function drop(ev){
-      held=false
-      el.classList.remove('mbd-moving')
-      const target=ev && document.elementsFromPoint(ev.clientX,ev.clientY).find(node=>node!==el && nodes.includes(node))
-      if (target || !ev) placeAt(i,...start.from)
-      if (target) choose([i,nodes.indexOf(target)])
-      else if (start.pin && ev) choose([i])
-      else {describe();redraw()}
-      c.sfx('pin')
-      c.save()
-    }
-    draggable(el,{
-      start:()=>{
-        held=true
-        c.sfx('paper')
-        if (!start.pin) el.classList.add('mbd-moving')
-      },
-      move:(ev,dx,dy)=>{
-        if (!start.pin) placeAt(i,start.from[0]+100*dx/start.rect.width,start.from[1]+100*dy/start.rect.height)
-        else redraw([i,[ev.clientX,ev.clientY]])
-      },
-      end:drop, cancel:()=>drop()
-    })
-  })
-  // While aiming with a mouse, let the loose end follow the hand. A second
-  // tap anchors it the same way on touch screens and keyboards.
-  table.onpointermove=ev=>{
-    if (held || ev.buttons || picked.length!==1 || ev.pointerType!=='mouse' || !motion(c)) return
-    const over=nodes.indexOf(ev.target.closest('[data-clue]'))
-    if (over===picked[0]) redraw()
-    else redraw([picked[0],over===-1?[ev.clientX,ev.clientY]:over])
-  }
-  table.onpointerleave=()=>{ if (!held && picked.length===1) redraw() }
-  one('.mbd-lamp').onclick=ev=>{
-    b.lightsOff=!b.lightsOff
-    c.sfx('switch')
-    one('.mbd-wall').classList.toggle('mbd-night',b.lightsOff)
-    ev.currentTarget.setAttribute('aria-pressed',String(!b.lightsOff))
-    c.save()
-  }
-  one('.mbd-wall').classList.toggle('mbd-night',!!b.lightsOff)
-  one('.mbd-lamp').setAttribute('aria-pressed',String(!b.lightsOff))
-  one('.mbd-file').onclick=()=>c.journal()
-  one('.mbd-reset').onclick=()=>{
-    initial.forEach(([x,y],i)=>placeAt(i,x,y))
-    choose([])
-    c.sfx('slide')
-    c.save()
-  }
-  test.onclick=()=>{
-    const correct=picked.includes(turn*2)&&picked.includes(turn*2+1)
-    submit(id,correct?0:1,picked.map(i=>clues[i][0]).join(' + '),turn===2?'order':'links',()=>{
-      choose([])
-      say(['The location of a command and the connection at that moment both matter.','Find the record of the deposit and the record of access afterwards.','What went wrong with the proof, and what would happen at review?'][turn],true)
-    })
-  }
-  redraw()
-  c.guide('mbd-pin','[data-clue="0"]','Pull a thread','Tap two prints or pull a red tack onto another record. Drag the paper itself to rearrange the board.')
-  c.hint(['Read the console entry and check whether the machine could receive commands.','Who put the backup away? When could someone have retrieved it?','Consider the repeated interview and the terms of the review.'][turn])
+   })
+ })
+ file.onclick=()=>{
+  if(!active)return
+  const option=m.options[active-1]
+  submit(id,active-1===m.right?0:1,m.base[0]+' + '+option[0],turn===2?'order':'links',wrong,m.why)
+ }
+ lamp.onclick=()=>{
+   const off=one('.mbd-wall').classList.toggle('mbd-night')
+   lamp.setAttribute('aria-pressed',String(!off))
+   c.sfx('switch')
+ }
+ one('.mbd-file').onclick=()=>c.journal()
+ c.hint(m.lead)
+ c.guide('mbd-link-2',matchMedia('(max-width:580px)').matches?'.pin-table':'.pin-slip[data-card="0"]','Connect one record','Tap either white record or drag a thread to it.')
 }
 
-const stills=['ssd','print','camera','log','safe','julian']
-function ledger({c,b,one,all,say,submit}){
-  const reel=b.reel??=[3,5,2,0,4,1]
-  let from=-1
-  const directions='Swap frames into time order, earliest first. Drag a frame or tap two.'
-  c.root.innerHTML=`<section class="mbd mbd-desk mbd-chronology">
-    <div class="mbd-copy">${cap('Contact sheet  /  402','Rebuild the night',b.light?directions:'Switch on the light table to read the exposures.')}${action('Splice sequence',!b.light)}</div>
-    <div class="mbd-rig">
-      <div class="mbd-holder"><div class="mbd-reel">${reel.map((_,i)=>`<button class="mbd-frame" data-cell="${i}"></button>`).join('')}</div></div>
-      <div class="mbd-controls"><span>402–B   /   35 mm</span><button class="mbd-toggle" aria-pressed="false"><span></span> Light table</button></div>
-    </div></section>`
-  const frames=all('.mbd-frame')
-  function refresh(){
-    one('.mbd-toggle').setAttribute('aria-pressed',String(!!b.light))
-    one('.mbd-holder').classList.toggle('mbd-light',!!b.light)
-    one('.mbd-confirm').disabled=!b.light
-    frames.forEach((el,i)=>{
-      const n=reel[i], [time,title]=order[n]
-      el.setAttribute('aria-pressed',String(from===i))
-      el.setAttribute('aria-label',`Position ${i+1}, ${title} ${b.light?time:''}`)
-      el.disabled=!b.light
-      el.innerHTML=`<span class="mbd-no">${pad(i+1)}</span>${art(stills[n])}<time>${time}</time><b>${title}</b>`
-    })
-  }
-  function exchange(i,j){
-    const first=frames[i], last=frames[j]
-    const a=center(first), z=center(last)
-    const current=reel[i]
-    reel[i]=reel[j]
-    reel[j]=current
-    c.save()
-    from=-1
-    c.sfx('shutter')
-    refresh()
-    if (motion(c)) [first,last].forEach((el,k)=>{
-      const sign=k===0?1:-1
-      el.animate([{transform:`translate(${sign*(z[0]-a[0])}px,${sign*(z[1]-a[1])}px) rotate(3deg)`},{transform:'none'}],{duration:320,easing:'cubic-bezier(.15,.66,.18,1)'})
-    })
-    say('Frame '+pad(j+1)+' · '+order[current][1]+' at '+order[current][0]+'.')
-  }
-  frames.forEach((el,i)=>{
-    el.onclick=()=>{
-      if (from!==-1 && from!==i) return exchange(from,i)
-      from=from===i?-1:i
-      c.sfx('paper')
-      say(from===-1?directions:'Now choose the frame that belongs here.')
-      refresh()
-    }
-    function drop(ev){
-      const target=ev && document.elementsFromPoint(ev.clientX,ev.clientY).find(node=>node!==el&&frames.includes(node))
-      el.classList.remove('mbd-floating')
-      el.style.transform=''
-      if (target) exchange(i,frames.indexOf(target))
-      else {from=-1;refresh()}
-    }
-    draggable(el,{start:()=>{el.classList.add('mbd-floating');c.sfx('paper')},
-      move:(_,x,y)=>{el.style.transform=`translate(${x}px,${y}px) rotate(-4deg)`},
-      end:drop,cancel:()=>drop()})
+// The door reader gives both ends of the visit. Place the two middle events.
+function ledger({c,one,all,say,submit}){
+ const entries=[order[4],order[3]], names=['safe','log']
+ const prompt='Julian’s card went in at 23:14 and out at 23:42. Put the two events inside that visit in order.'
+ const reason='23:23 comes before 23:26. The file was erased three minutes before the safe opened.'
+ c.root.innerHTML=`<section class="mbd mbd-desk mbd-chronology">
+   <div class="mbd-copy">${cap('Timeline  /  Room 402','Which came first?',prompt)}${action('Check order',true)}</div>
+   <div class="strip-box">
+    <div class="strip-end"><b>23:14</b> Julian’s card enters</div>
+    <div class="strip-middle">${entries.map(([time,label],i)=>`<button data-clip="${i}" aria-pressed="false">
+     ${art(names[i])}<span><b>${time}</b>${label}</span><em>Set first</em></button>`).join('')}</div>
+    <div class="strip-end"><b>23:42</b> Julian’s card exits</div>
+   </div></section>`
+ const file=one('.mbd-confirm'), clips=all('[data-clip]')
+ let early
+ function arrange(i){
+  early=i
+  clips.forEach((el,n)=>{
+    el.style.order=Number(n!==i)
+    el.setAttribute('aria-pressed',String(n===i))
+    el.querySelector('em').textContent=n===i?'First':'Second'
   })
-  one('.mbd-toggle').onclick=()=>{
-    b.light=!b.light
-    from=-1
-    c.save()
-    c.sfx('switch')
-    refresh()
-    say(b.light?directions:'Switch on the light table to read the exposures.')
-    if (b.light) c.guide('mbd-frame','[data-cell="0"]','Exchange frames','Read the times. The top row plays first, from left to right. Tap any two frames to swap them.')
-  }
-  one('.mbd-confirm').onclick=()=>{
-    const wrong=reel.findIndex((n,i)=>i && n<reel[i-1])
-    submit('order',wrong===-1?0:1,reel.map(n=>order[n][0]).join(' → '),'counter',()=>{
-      say('The clock runs backwards between frames '+pad(wrong)+' and '+pad(wrong+1)+'. Try another splice.',true)
-    })
-  }
-  refresh()
-  if (!b.light) c.guide('mbd-table','.mbd-toggle','Backlight the film','Flip this switch to see the time printed on each frame.')
-  c.hint('The backup was sealed before the proof printed. Entry and exit by the same card bracket the erase and safe opening.')
+  c.sfx('shutter')
+  file.disabled=false
+ }
+ clips.forEach((el,i)=>{
+  el.onclick=()=>arrange(i)
+  draggable(el,{end:(_,dx,dy)=>{if(Math.abs(dy)>15)arrange(dy<0?i:1-i)}})
+ })
+ const wrong=()=>{say(reason+' Put the earlier time first for 20 points.',true);file.disabled=true}
+ if(c.s.extras.attempts?.order)wrong()
+ file.onclick=()=>submit('order',early===1?0:1,entries[early][0]+' → '+entries[1-early][0],'counter',wrong,reason)
+ c.hint('The smaller minute belongs at the top. Select it to place both events.')
+ c.guide('mbd-order-2','.strip-middle','Set the earlier event','Tap whichever happened first, or drag it above the other. Check the sequence when ready.')
 }
-
 const records=[
-  ['Gate book', '19:02','Maya hands her pass to the guard.'],
-  ['Workstation', '21:00','The cable stays out until morning.'],
-  ['Interview','LATER','Maya sounds certain the envelope was red.'],
-  ['Activity log','23:23','The erase precedes the 23:30 corridor outage.']
+ ['Message','22:49','Vance warned Julian about his funding.'],
+ ['Access list','Code 07','Four people knew the same code.'],
+ ['Door reader','23:14','Julian’s card entered the lab.']
 ]
 const stroke=`<svg aria-hidden="true" viewBox="0 0 300 60" preserveAspectRatio="none"><path pathLength="1" d="M260 8C180 -3 4 4 4 33S247 63 287 39S203 -1 117 6"/></svg>`
 function objection({c,one,all,say,submit}){
-  let marked=[]
+  let marked
   c.root.innerHTML=`<section class="mbd mbd-desk mbd-counter">
-    <div class="mbd-copy">${cap('Rival account  /  02','Try to break it','Circle two facts that weaken the theory on the file.')}${action('File objection',true)}</div>
+    <div class="mbd-copy">${cap('Cross-check  /  Room 402','What weakens this claim?','Before naming anyone, circle one fact that makes the claim less certain.')}${action('File objection',true)}</div>
     <div class="mbd-open">
       <div class="mbd-report">
         <span class="mbd-clip"></span>
-        <div class="mbd-proposal">${art('maya')}<small>THEORY   /   M. LIN</small>
-        <blockquote>“Maya erased the folder from home during the outage.”</blockquote></div>
+        <div class="mbd-proposal">${art('julian')}<small>CLAIM   /   J. MERCER</small>
+        <blockquote>“The safe code proves Julian opened it.”</blockquote></div>
         ${records.map(([title,time,body],i)=>`<button aria-pressed="false" data-fact="${i}"><span><b>${time}</b> ${title}</span><span>${body}</span>${stroke}</button>`).join('')}
         <div class="mbd-imprint">REVIEW   /   FILE 402</div>
       </div>
@@ -401,29 +298,21 @@ function objection({c,one,all,say,submit}){
   const rows=all('[data-fact]'), file=one('.mbd-confirm')
   rows.forEach((el,i)=>{
     el.onclick=()=>{
-      marked=marked.includes(i)?marked.filter(n=>n!==i):[...marked.slice(-1),i]
+      marked=i
+      rows.forEach((row,n)=>row.setAttribute('aria-pressed',String(i===n)))
       c.sfx('paper')
-      rows.forEach((row,n)=>row.setAttribute('aria-pressed',String(marked.includes(n))))
-      file.disabled=marked.length!==2
-      say(file.disabled?'Circle two facts that weaken the theory on the file.':'Compare the route and the timing before you file.')
+      file.disabled=false
     }
-    draggable(el,{
-      move:(_,dx,dy)=>{
-        const k=(Math.abs(dx)+Math.abs(dy))/el.clientWidth
-        el.style.setProperty('--mark',bound(1-k*2,0,1))
-      },
-      end:()=>{el.style.removeProperty('--mark');el.click()},
-      cancel:()=>el.style.removeProperty('--mark')
-    })
   })
-  file.onclick=()=>{
-    const pick=marked.includes(0)?0:marked.includes(2)?2:1
-    submit('counter',pick,marked.map(i=>records[i][0]).join(' + '),'recover',()=>{
-      say((pick===0?'Leaving the building fits a claim about acting from home.':'Confidence about an envelope tells us little about a command.')+' Check the connection and the clock.',true)
-    })
+  const wrong=i=>{
+   rows[i].disabled=true
+   say(questions.counter.pitfalls[i]+' Try again for 20 points.',true)
+   file.disabled=true
   }
-  c.guide('mbd-pen','[data-fact="0"]','Cross-check the account','Tap or draw across a line to circle it. Pick two findings that contradict the claim. Tap again to erase.')
-  c.hint('Could a command have reached that computer from home? Had the outage begun when the folder vanished?')
+  if(c.s.extras.attempts?.counter)for(const i of c.s.extras.attempts.counter.tried)wrong(i)
+  file.onclick=()=>submit('counter',marked,records[marked][2],'recover',()=>wrong(marked))
+  c.guide('mbd-counter-2','.mbd-proposal','Look for doubt','Tap the line below that weakens the claim. A clue can fit a story without proving it.')
+  c.hint('Ask yourself whether a different person could have used the same code.')
 }
 
 // Inspect each location before choosing where to send the facilities team.
@@ -439,7 +328,7 @@ function locate(ctx){
   const {c,b,one,say,submit}=ctx
   if (c.answered('recover')) return cabinet(ctx)
   b.unit??=0
-  const prompt='Find a space Julian knew would stay unused. Lift the label on each unit.'
+  const prompt='Julian signed a repair ticket. Find the unit he knew would stay unused.'
   c.root.innerHTML=`<section class="mbd mbd-locations">
     <div class="mbd-copy">${cap('Facilities  /  03','Where is the drive?',prompt)}${action('Request search',true)}</div>
     <div class="mbd-workbench">
@@ -486,7 +375,7 @@ function locate(ctx){
   station()
   file.onclick=()=>{
     submit('recover',b.unit,places[b.unit][0],'recover',()=>{
-      say(questions.recover.pitfalls[b.unit]+' Find a unit signed out of service.',true)
+      say(questions.recover.pitfalls[b.unit]+' Check for an unused unit. Try again for 20 points.',true)
     })
   }
   c.guide('mbd-ticket','.mbd-ticket','Lift the service label','Read the ticket, then use the two arrows below to inspect other units. Request a search when the location fits.')

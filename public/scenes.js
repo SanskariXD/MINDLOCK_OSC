@@ -10,12 +10,12 @@ export const scenes={
  talk:['interview','maya','julian','vance','folder','recorder'],
  links:['maya','julian','vance','cork','registry','ledger','frame2','drive'],
  order:['desk','frame2','julian','ledger','registry','cork','drive'],
- counter:['maya','desk','ledger','cork'],
+ counter:['julian','desk','ledger','cork'],
  recover:['bath','desk','drive'],
  verdict:['maya','julian','vance','desk','drive'],
  red:['maya','bath','frame4','drive','desk'],
  ethics:['desk'],
- end:['julian','desk','brief','drive'],
+ end:['reelcall','reelwarning','reelproof','reelerase','reelhide','reelconfess','reeldawn'],
  report:['brief']
 }
 // Full frames remain visible even if an optional high-power insert is unavailable.
@@ -50,7 +50,7 @@ export function prepare(keys,progress){
 export function anticipate(page,signal,resume){
  const next=resume||queue[queue.indexOf(page)+1]
  const future=page==='watch'?[...optics,...scenes.lab]:(scenes[next]||[])
- const retained=new Set([...scenes[page],...future])
+ const retained=new Set([...scenes[page],...future,...(page==='report'?scenes.end:[])])
  for(const [key,value] of sources)if(value.ready&&!retained.has(key))sources.delete(key)
  if(navigator.connection?.saveData||!future.length)return
  const pending=future.filter(key=>!sources.has(key))

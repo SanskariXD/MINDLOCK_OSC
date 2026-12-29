@@ -1,9 +1,9 @@
 import {scenes,ready,prepare,anticipate} from './scenes.js'
 import {entries,flipImage} from './notebook.js'
 import {$,html,pad,ic,btn,saveText} from './ui.js'
-import {chapters,chapterOf,questions,groups,points,score,maxScore,sources} from './case.js'
+import {chapters,chapterOf,questions,groups,points,score,maxScore,sources,isCorrection} from './case.js'
 import {enable,sfx,playSample,scene} from './sound.js'
-import {storageKey as key,fresh,commitChoice,advance,recordNote} from './progress.js'
+import {storageKey as key,fresh,recordMiss,commitChoice,advance,recordNote} from './progress.js'
 import {intro,opening,tools,iconButton} from './cinema.js'
 import {coach} from './guide.js'
 import {mount as watch} from './watch.js'
@@ -37,7 +37,7 @@ const answered=k=>Object.hasOwn(s.answers,k)
 const act=(key,text,style='action',icon='')=>`<button class="${style}" data-act="${key}">${icon?ic(icon):''}${text}</button>`
 function hud(){
  const i=chapterOf(s.page)
- const help=(!s.lesson&&!['end','report'].includes(s.page))
+ const help=(!s.lesson&&!s.review&&!['end','report'].includes(s.page))
  return `<header class="topbar" aria-label="Investigation tools">
  <div class="hudMeta"><span class="label">Act ${pad(i+1)}</span><span class="actTitle">${chapters[i][0]}</span><div class="count"><strong>${score(s.answers)}</strong> / ${maxScore}</div></div>
  <nav>${iconButton('journal','Notebook','book')}
@@ -93,10 +93,45 @@ function beginCase(pair){
  controller.signal.addEventListener('abort',()=>clearTimeout(delay),{once:true})
 }
 function go(page){s.page=page;save();render()}
+function miss(id,pick,label,reason){
+ const record=recordMiss(s,id,pick,label,reason)
+ if(record){save();sfx('wrong')}
+ return record
+}
+// Single-choice scenes offer a second look without replaying a solved puzzle.
+function secondLook(id,next){
+ const q=questions[id],attempt=s.extras.attempts[id]
+ const stage=$('#stage')
+ controller.abort()
+ pointers=null
+ stage.inert=true
+ game.querySelector('.topbar').outerHTML=hud()
+ game.querySelector('.correction')?.remove()
+ game.insertAdjacentHTML('beforeend',`<section class="debrief correction" aria-labelledby="retryTitle" tabindex="-1">
+  <article class="dbCopy"><div class="dbRow"><span>Try again</span><span>20 points available</span></div>
+  <p class="dbError" role="status">${html(attempt.feedback)}</p>
+  <h2 id="retryTitle">${html(q.title)}</h2>
+  ${q.options.map((word,i)=>attempt.tried.includes(i)?'':`<button class="tryAnswer" data-try="${i}">${html(word)} ${ic('next')}</button>`).join('')}
+  </article></section>`)
+ const panel=game.querySelector('.correction')
+ panel.querySelectorAll('[data-try]').forEach(el=>el.onclick=()=>{
+  const i=Number(el.dataset.try)
+  panel.remove()
+  answer(id,i,q.options[i],next)
+ })
+ panel.focus({preventScroll:true})
+}
 function answer(id,pick,text,next){
+ if(s.lesson||answered(id))return
+ if(pick!==questions[id].correct){
+  s.review={id,next}
+  miss(id,pick,text)
+  return secondLook(id,next)
+ }
+ delete s.review
  if(!commitChoice(s,id,pick,text,next))return
  save();sync()
- sfx(points(id,pick)===40?'found':'paper')
+ sfx('found')
  // Freeze the player's actual composition, including wheel positions, the
  // selected photograph and the person's response, under the field note.
  const stage=$('#stage')
@@ -171,13 +206,18 @@ function draw(signal){
  hint=''
  const same=lastPage===view;lastPage=view
  pointers=coach(root,speech,s,prefs,save,signal)
- if(id){
+ if(s.review){
+  root.classList.add('db-restore')
+  root.style.setProperty('--paper-bg',`url(./assets/hd/${backdrop(page)}.webp)`)
+  secondLook(s.review.id,s.review.next)
+ }
+ else if(id){
   root.classList.add('db-restore')
   root.style.setProperty('--paper-bg',`url(./assets/hd/${backdrop(page)}.webp)`)
   lesson(game,id)
  }
  else{
-  const c={root,s,prefs,go,save,render,answered,answer,note:id=>{recordNote(s,id);save()},sfx,toast,
+  const c={root,s,prefs,go,save,render,answered,answer,miss,note:id=>{recordNote(s,id);save()},sfx,toast,
     sample,journal,guide:pointers.guide,hint:t=>hint=t,signal}
   routes[page](c)
  }
@@ -190,16 +230,17 @@ function draw(signal){
 const actions={
  count:'Reconstruct the scene',shift:'Check the bench',bench:'Enter Room 402',cue:'Open the index',key:'Trace the ticket',
  tag:'Read the statements',link0:'Check the safe register',link1:'Look for a motive',link2:'Rebuild the timeline',
- order:'Test another account',counter:'Request a search',recover:'Open the cabinet',verdict:'Check the final detail',red:'Prepare the handover',ethics:'Open the final statement'
+ order:'Challenge your theory',counter:'Request a search',recover:'Open the cabinet',verdict:'Check the final detail',red:'Prepare the handover',ethics:'Watch what happened'
 }
 function lesson(root,id){
  const q=questions[id],pick=s.answers[id],pts=points(id,pick)
- const why=q.pitfalls[pick]
+ const corrected=isCorrection(id,pick)
+ const why=corrected?'':q.pitfalls[pick]
  const extra=id==='cue'&&s.word?'Your first association was “'+html(s.word)+'”.':id==='bench'&&s.confidence?'Your confidence before the replay was '+html(s.confidence.toLowerCase())+'.':''
  const next=s.lesson.next
  const nav=actions[id]||({lab:'Back to the desk',archive:'Enter the darkroom',voices:'Check another account',talk:s.page==='voices'?'Begin the interviews':'Question another witness',links:'Connect the evidence'})[next]||'Continue'
  root.insertAdjacentHTML('beforeend',`<section class="debrief" aria-labelledby="dbTitle" tabindex="-1"><article class="dbCopy">
- <div class="dbRow"><span class="label">Field note ${pad(Object.keys(s.answers).length)}</span><span>+${pts} / 40</span></div>
+ <div class="dbRow"><span class="label">Field note ${pad(Object.keys(s.answers).length)}</span><span>${corrected?'Corrected · ':''}+${pts} / 40</span></div>
  <h1 id="dbTitle">${q.concept}</h1>
  ${why?`<p class="dbError">${why}</p>`:''}
  <p>${q.why}</p>${extra?`<p class="dbExtra">${extra}</p>`:''}
@@ -223,7 +264,7 @@ function settings(){
  ${home?'':`<div class="panel-context"><span>${chapters[chapterOf(s.page)][0]}</span><b>${score(s.answers)} / ${maxScore}</b></div>`}
  ${document.fullscreenEnabled?act('full','Full screen','quiet','full'):''}
  ${pref('sound','Music and sound')+pref('caption','Describe sounds and footage')+pref('guides','Show tutorial pointers')+pref('still','Reduce motion')}
- <p class="sub">Use Guide to repeat a pointer. Choose it again for a hint. Press N for your notebook and Esc to close a page. Each first decision counts for up to 40 points.</p>
+ <p class="sub">Use Guide to repeat a pointer. Choose it again for a hint. Press N for your notebook and Esc to close a page. Earn 40 points on the first try or 20 after a correction. You can review both choices in your notebook.</p>
  <div class="panelButtons">${act('close',home?'Back':'Resume')}${!home?act('home','Title screen','ghost'):''}${act('references','Reading list','ghost')}</div>`)
 }
 function journal(tab='evidence'){
@@ -234,7 +275,7 @@ function journal(tab='evidence'){
 }
 function download(){
  saveText('MINDLOCK-report.txt',['MINDLOCK  /  The Vanished Monograph',s.pair?.team||'','Case report     '+score(s.answers)+' / '+maxScore,'',
- ...groups.flatMap((g,i)=>[chapters[i][0].toUpperCase()+'     '+g.reduce((t,id)=>t+points(id,s.answers[id]),0)+' / '+g.length*40,...g.map(id=>{const q=questions[id];return [q.concept+'  +'+points(id,s.answers[id]),'First choice — '+s.choices[id],q.why,q.deep,''].join('\n')})]),
+ ...groups.flatMap((g,i)=>[chapters[i][0].toUpperCase()+'     '+g.reduce((t,id)=>t+points(id,s.answers[id]),0)+' / '+g.length*40,...g.map(id=>{const q=questions[id];return [q.concept+'  +'+points(id,s.answers[id]),'First choice — '+s.choices[id],...(isCorrection(id,s.answers[id])?[s.extras.attempts[id].reason,'Corrected — '+s.extras.attempts[id].solution]:[]),q.why,q.deep,''].join('\n')})]),
  'Confidence before replay — '+s.confidence,'First association — '+(s.word||'Skipped'),'My notes',s.notes,'',...sources.map(row=>row.join('  '))].join('\n'))
 }
 

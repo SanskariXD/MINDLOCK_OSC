@@ -11,6 +11,7 @@ import {groups,chapterOf,notes,questions} from '/case.js'
 const ui=document.getElementById('log')
 const log=(text)=>ui.textContent+='\n'+text
 const frame=document.createElement('iframe'),p=location.search.slice(1)
+const retry=p.includes('retry')
 let start=p.split(',')[0]||'title'
 if (localStorage.getItem(key) && !sessionStorage.getItem('mindlock-browser-test')) {
  throw new Error('A saved investigation is present. Open a dedicated test origin.')
@@ -33,30 +34,54 @@ frame.onload=async()=>{
  const d=frame.contentDocument,w=frame.contentWindow
  w.addEventListener('error',e=>log('Error '+e.message+' line '+e.lineno))
  const act=async sel=>{
-   const el=d.querySelector(sel); if(!el||el.disabled)throw new Error('Missing '+sel)
+   let el,deadline=Date.now()+10000
+   do{
+    el=d.querySelector(sel)
+    if(el&&!el.disabled&&!el.closest('[inert]'))break
+    await new Promise(r=>setTimeout(r,60))
+   }while(Date.now()<deadline)
+   if(!el||el.disabled||el.closest('[inert]'))throw Error('Missing '+sel)
    el.click();await new Promise(r=>setTimeout(r,50))
  }
  try{
  if(start!=='title')await act('[data-act=resume]')
  if(start==='title'){log('Opening');log(JSON.stringify(await first(d)));start='archive'}
- if(start==='archive'){log('Darkroom');log(JSON.stringify(await mid(d)));start='links'}
- if(start==='links'){log('Board');log(JSON.stringify(await links(d)));start='verdict'}
+ if(start==='archive'){log('Darkroom');log(JSON.stringify(await mid(d,retry)));start='links'}
+ if(start==='links'){log('Board');log(JSON.stringify(await links(d,retry)));start='verdict'}
  if(start==='verdict'){
   log('Review')
+  const deadline=Date.now()+8000
+  while(!d.querySelector('.rv-theory')&&Date.now()<deadline)await new Promise(r=>setTimeout(r,50))
   const drive=d.querySelector('#drive'); if(!drive?.dataset.renderer)throw Error('Missing drive renderer');log('Model '+drive.dataset.renderer)
-  if(p.includes('retry')){
-   for(const sel of ['[data-person="0"]','[data-ex="2"]','[data-ex="4"]','.rv-submit'])await act(sel)
-   if(!d.querySelector('#alert').innerText.includes('offline'))throw new Error('Missing contradiction')
-   for(const sel of ['[data-ex="2"]','[data-ex="4"]'])await act(sel)
+  if(retry){
+    await act('[data-person="0"]');await act('.rv-submit')
+    if(!d.querySelector('.rv-objection').innerText.includes('offline'))throw Error('Missing contradiction')
   }
-  for(let sel of ['[data-person="1"]','[data-ex="2"]','[data-ex="4"]','.rv-submit','[data-act=after]',...Array(5).fill('.rv-wind button:last-child'),'.rv-submit','[data-act=after]','[data-dest="0"]','.rv-stamp'])await act(sel)
-  await new Promise(r=>setTimeout(r,600))
-  for(let sel of ['[data-act=after]',...Array(3).fill('.rv-next')])await act(sel)
-  const report=d.querySelector('.rv-total').textContent
-  if(report!==(p.includes('retry')?'960 / 1000':'1000 / 1000'))throw new Error(report)
+  await act('[data-person="1"]');await act('.rv-submit');await act('[data-act=after]')
+  if(retry){await act('[data-source="0"]');await act('.rv-submit')}
+  await act('[data-source="1"]');await act('.rv-submit');await act('[data-act=after]')
+  if(retry){await act('[data-dest="1"]');await act('.rv-stamp')}
+  await act('[data-dest="0"]');await act('.rv-stamp');await act('[data-act=after]')
+  await act('.film-toggle')
+  if(!d.querySelector('.film-toggle').textContent.includes('Play'))throw Error('Failed pause')
+  for(let i=1;i<8;i++){
+   await act('.film-next')
+   const image=d.querySelector('.film-screen img')
+   await image.decode()
+   if(image.naturalWidth<1280||!d.querySelector('.film-bottom article p').textContent)throw Error('Empty cut '+i)
+  }
+  await act('.film-back');await act('[data-cut="7"]');await act('.film-done')
+  await act('#rv-replay')
+  const ready=Date.now()+10000
+  while(!d.querySelector('.film-count')&&Date.now()<ready)await new Promise(r=>setTimeout(r,40))
+  if(d.querySelector('.film-count')?.textContent!=='01 / 08')throw Error('Replay did not restart')
+  await act('.film-done')
   await act('[data-act="journal"]')
+  const report=d.querySelector('.rv-total').textContent
+  const corrections=retry?(p.startsWith('verdict')?3:p.startsWith('links')?7:9):0
+  if(report!==(1000-20*corrections)+' / 1000')throw new Error(report)
   if(d.querySelectorAll('.journal article').length!==25) throw new Error('Missing lessons')
-  if(p.includes('retry') && ![...d.querySelectorAll('.journal .label')].some(label=>label.textContent==='0 / 40'))throw new Error('Notebook scoring')
+  if([...d.querySelectorAll('.journal .label')].filter(label=>label.textContent==='Corrected · 20 / 40').length!==corrections)throw Error('Notebook scoring')
   await act('[data-act="tab-evidence"]')
   await act('[data-photo="drive"]')
   if(!d.querySelector('.journal .inspect'))throw new Error('No picture')

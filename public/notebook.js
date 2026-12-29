@@ -1,4 +1,4 @@
-import {notes,questions,points} from './case.js'
+import {notes,questions,points,isCorrection} from './case.js'
 import {ic,html,pad} from './ui.js'
 
 import {labArt} from './lab.js'
@@ -21,12 +21,13 @@ export function entries(s,tab){
    <div><span class="label">Exhibit ${pad(i+1)}</span><h3>${title}</h3><p>${observation}</p></div></article>`
  }).reverse().join('')||'<p>As you find evidence, it will be filed here.</p>'
  return Object.keys(s.answers).reverse().map(id=>{
-   const q=questions[id],pick=s.answers[id]
-   return `<article><div class="label">${points(id,pick)} / 40</div><h3>${q.concept}</h3>
+   const q=questions[id],pick=s.answers[id],miss=isCorrection(id,pick)&&s.extras.attempts?.[id]
+   return `<article><div class="label">${miss?"Corrected · ":""}${points(id,pick)} / 40</div><h3>${q.concept}</h3>
     <p>${q.why}</p>
     <details><summary>Review my reasoning</summary>
     <p><strong>${q.title}</strong></p>
     <p>First decision — ${html(s.choices[id])}</p>
+    ${miss?`<p>${html(miss.reason)}</p><p><strong>Corrected</strong> — ${html(miss.solution)}</p>`:''}
     ${q.pitfalls[pick]?`<p>${q.pitfalls[pick]}</p>`:''}<p>${q.deep}</p></details></article>`
  }).join('')||'<p>Each decision unlocks the concept behind it.</p>'
 }
