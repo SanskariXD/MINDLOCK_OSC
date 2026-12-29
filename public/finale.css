@@ -192,3 +192,6 @@
  .film-bottom article p{font-size:18px}
  .film-gate{height:calc(100% - 53px)}
 }
+
+.rv-report nav #afterVerdict{color:#ffd399;border-block:1px solid #b99868;font-weight:700}
+.rv-report nav #afterVerdict:hover{color:white}

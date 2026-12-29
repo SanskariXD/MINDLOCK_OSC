@@ -4,9 +4,9 @@ export async function exchange(method,board,body,transport=fetch){
  const options={method,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8500)}
  if(method==='POST'){
   const {room,token,action,first,second,team,answers}=body||{}
-  if(!['join','sync'].includes(action))return {status:400,data:{error:'Invalid game request.'}}
+  if(!['join','sync','witness'].includes(action))return {status:400,data:{error:'Invalid game request.'}}
   options.headers={'Content-Type':'application/json','Origin':'https://mindlock-osc.vercel.app'}
-  options.body=JSON.stringify(action==='join'?{room,token,action,first,second,team}:{room,token,action,answers})
+  options.body=JSON.stringify(action==='join'?{room,token,action,first,second,team}:action==='witness'?{room,token,action}:{room,token,action,answers})
  }
  const response=await transport(endpoint+(board&&method==='GET'?'?board=1':''),options)
  const data=await response.json()

@@ -1,3 +1,4 @@
+import {finishedPair} from './witness.js'
 import {questions as q,groups,points,score,maxScore,chapters,people} from './case.js'
 import {ic,html,pad} from './ui.js'
 import {model} from './model.js'
@@ -297,7 +298,8 @@ function report(c){
  const corrections=Object.values(s.answers).filter(value=>typeof value==='string').length
  root.innerHTML=`<section class="rv rv-report"><div class="rv-grid">
  <div class="rv-left">${label('09:02','Case closed','Julian admitted hiding the backup. How the duplicate got into the study still needs independent review.')}
- <nav><button class="rv-next" data-act="${s.pair||s.posted?'ranks':'submit'}">${ic('trophy')} ${s.pair||s.posted?'Leaderboard':'Post score'}</button>
+ <nav>${finishedPair(s)?`<button id="afterVerdict">${ic('pin')} Continue · Sealed exhibit</button>`:''}
+ <button class="rv-next" data-act="${s.pair||s.posted?'ranks':'submit'}">${ic('trophy')} ${s.pair||s.posted?'Leaderboard':'Post score'}</button>
  <button data-act="download">${ic('save')} Save report</button>
  <button data-act="journal">${ic('book')} Review concepts</button>
  <button id="rv-replay">${ic('play')} Replay ending</button><button data-act="home">${ic('back')} Title screen</button></nav>
@@ -309,5 +311,7 @@ function report(c){
  ${groups.map((g,i)=>`<div class="rv-line"><small>${pad(i+1)}</small>${chapters[i][0]}<b>${g.reduce((n,id)=>n+points(id,s.answers[id]),0)} / ${g.length*40}</b></div>`).join('')}
  <p>${s.pair?html(s.pair.team)+' · <span data-team-sync></span>':s.posted?'Posted as '+html(s.posted):'25 decisions. Sharing your score is optional.'}</p>
  <img src="./assets/title/seal.svg" alt=""></div></div></section>`
+ const after=root.querySelector('#afterVerdict')
+ if(after)after.onclick=()=>{location.assign('./after.html?room='+encodeURIComponent(s.pair.room))}
  root.querySelector('#rv-replay').onclick=()=>c.go('end')
 }
